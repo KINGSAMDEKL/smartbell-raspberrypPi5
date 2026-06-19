@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>{{ app_name }} · {{ school_name }}</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/theme.css"/>
+<script src="/static/theme.js"></script>
+<script src="/static/session_guard.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+#app{display:flex;height:100vh;height:100dvh;overflow:hidden}
+
+/* ── Sidebar ── */
+#sidebar{width:260px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;transition:margin-left .25s ease,transform .25s ease;overflow:hidden;z-index:40;
+  position:fixed;top:0;left:0;height:100vh;height:100dvh;transform:translateX(-100%)}
+#sidebar.open{transform:translateX(0)}
+.sb-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:35;display:none}
+.sb-overlay.show{display:block}
+.sb-header{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.sb-logo{width:36px;height:36px;background:var(--accent);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-brand{flex:1}
+.sb-brand-name{font-weight:700;font-size:15px;letter-spacing:-.3px}
+.sb-brand-school{font-size:11px;color:var(--muted);margin-top:1px}
+.sb-toggle{cursor:pointer;padding:6px;border-radius:6px;color:var(--muted);display:flex;align-items:center}
+.sb-toggle:hover{background:var(--surface-2);color:var(--text)}
+
+.sb-new-chat{margin:12px;padding:10px 14px;border-radius:10px;cursor:pointer;
+  display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+  border:1px dashed var(--border-2);color:var(--text-2);transition:all .15s}
+.sb-new-chat:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+.sb-section-label{padding:6px 16px;font-size:10px;font-weight:600;color:var(--muted-2);
+  text-transform:uppercase;letter-spacing:.7px;margin-top:8px}
+.sb-chats{flex:1;overflow-y:auto;padding:4px 8px}
+.sb-chat-item{padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px;
+  color:var(--text-2);white-space:nowrap;overflow:visible;text-overflow:ellipsis;
+  transition:background .12s;margin-bottom:2px;display:flex;align-items:center;gap:8px;position:relative}
+.sb-chat-item:hover{background:var(--surface-2);color:var(--text)}
+.sb-chat-item.active{background:var(--accent-soft);color:var(--accent)}
+.sb-chat-item .chat-menu-btn{margin-left:auto;color:var(--muted);padding:8px;border-radius:6px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sb-chat-item .chat-menu-btn:active{background:var(--surface-3);color:var(--text)}
+.sb-chat-item .chat-menu-btn:hover{color:var(--text);background:var(--surface-3)}
+.chat-ctx-menu{position:absolute;right:4px;top:36px;background:var(--surface);border:1px solid var(--border-2);
+  border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.4);padding:4px;z-index:100;min-width:150px;display:none}
+.chat-ctx-menu.show{display:block}
+.chat-ctx-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:6px;font-size:12px;
+  color:var(--text-2);cursor:pointer;transition:background .1s;-webkit-tap-highlight-color:transparent}
+.chat-ctx-item:active,.chat-ctx-item:hover{background:var(--surface-3);color:var(--text)}
+.chat-ctx-item.danger{color:var(--red)}
+.chat-ctx-item.danger:active,.chat-ctx-item.danger:hover{background:rgba(239,68,68,.08)}
+
+.sb-footer{border-top:1px solid var(--border);padding:10px 12px;position:relative}
+.sb-user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;cursor:pointer;transition:background .12s}
+.sb-user:hover{background:var(--surface-2)}
+.sb-avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-role{font-size:11px;color:var(--muted)}
+
+.popup-menu{position:absolute;bottom:70px;left:12px;right:12px;background:var(--surface-2);
+  border:1px solid var(--border-2);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);
+  padding:6px;display:none;z-index:100}
+.popup-menu.show{display:block}
+.popup-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;
+  cursor:pointer;font-size:13px;color:var(--text-2);transition:all .12s}
+.popup-item:hover{background:var(--surface-3);color:var(--text)}
+.popup-item.danger{color:var(--red)}
+.popup-item.danger:hover{background:rgba(239,68,68,.08)}
+.popup-sep{height:1px;background:var(--border);margin:4px 8px}
+
+/* Confirm dialog */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;
+  align-items:center;justify-content:center;z-index:200;padding:20px}
+.confirm-overlay.show{display:flex}
+.confirm-box{background:var(--surface);border:1px solid var(--border-2);border-radius:14px;
+  box-shadow:0 12px 40px rgba(0,0,0,.4);max-width:380px;width:100%;padding:20px}
+.confirm-title{font-size:16px;font-weight:700;margin-bottom:8px}
+.confirm-msg{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:18px}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+.confirm-btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border-2);
+  background:var(--surface-2);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;transition:all .12s}
+.confirm-btn.cancel:hover{background:var(--surface-3)}
+.confirm-btn.ok{background:var(--accent);border-color:transparent;color:#fff}
+.confirm-btn.ok:hover{background:var(--accent-hover)}
+.confirm-btn.ok.danger{background:var(--red)}
+.confirm-btn.ok.danger:hover{filter:brightness(1.1)}
+
+/* ── Main ── */
+#main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;position:relative}
+.topbar{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--surface);flex-shrink:0}
+.topbar-hamburger{cursor:pointer;color:var(--muted);padding:6px;border-radius:6px;display:flex;align-items:center}
+.topbar-hamburger:hover{background:var(--surface-2);color:var(--text)}
+.topbar-title{font-size:14px;font-weight:600;color:var(--text-2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-model{font-size:11px;color:var(--muted);background:var(--surface-2);padding:4px 8px;border-radius:6px}
+
+.chat-container{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;align-items:center;-webkit-overflow-scrolling:touch}
+
+/* Welcome */
+.welcome{text-align:center;margin:auto;max-width:520px;padding:40px 20px}
+.welcome-icon{margin-bottom:16px}
+.welcome-title{font-size:22px;font-weight:700;margin-bottom:8px}
+.welcome-sub{color:var(--muted);font-size:14px;line-height:1.7}
+
+/* Messages — continuous flow like OpenWebUI */
+.msg{margin-bottom:20px;display:flex;gap:12px;max-width:800px;width:100%;margin-left:auto;margin-right:auto}
+.msg-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.msg.assistant .msg-avatar{background:var(--accent);color:#fff}
+.msg.user .msg-avatar{background:var(--surface-3);color:var(--text)}
+.msg-bubble{font-size:14px;line-height:1.7;max-width:100%;overflow-wrap:break-word;overflow:hidden}
+.msg.user .msg-bubble{color:var(--text)}
+.msg.assistant .msg-bubble{color:var(--text)}
+.msg-bubble p{margin:0 0 8px}.msg-bubble p:last-child{margin:0}
+.msg-bubble code{background:var(--surface-3);padding:2px 6px;border-radius:4px;font-size:12px}
+.msg-bubble pre{background:var(--surface-3);border-radius:8px;padding:12px;overflow-x:auto;margin:8px 0}
+.msg-bubble pre code{background:transparent;padding:0}
+.msg-bubble table{border-collapse:collapse;width:100%;margin:12px 0;font-size:12px;background:var(--surface-2);border-radius:8px;overflow:hidden;border:1px solid var(--border);display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.msg-bubble th,.msg-bubble td{border:1px solid var(--border);padding:6px 10px;text-align:left;white-space:nowrap;min-width:60px}
+.msg-bubble th{background:var(--surface-3);font-weight:600;font-size:10px;text-transform:uppercase;color:var(--muted)}
+
+/* Message actions (copy, like, dislike, edit, regenerate) */
+.msg-actions{display:flex;gap:2px;margin-top:6px;opacity:0;transition:opacity .15s}
+.msg:hover .msg-actions{opacity:1}
+.msg-action{width:28px;height:28px;border-radius:6px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  background:transparent;color:var(--muted);transition:all .12s}
+.msg-action:hover{background:var(--surface-2);color:var(--text)}
+.msg-action.active{color:var(--accent)}
+.msg-action.liked{color:#22c55e}
+.msg-action.disliked{color:#ef4444}
+.msg-action.copied{color:var(--accent)}
+
+/* Message meta row (timestamp + duration) */
+.msg-meta{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.msg-time{font-size:11px;color:var(--muted)}
+.msg.user .msg-meta{justify-content:flex-start}
+
+/* Date separator (Today / Yesterday / date) */
+.date-sep{display:flex;align-items:center;max-width:800px;width:100%;margin:8px auto 16px;
+  color:var(--muted);font-size:11px;font-weight:600}
+.date-sep::before,.date-sep::after{content:"";flex:1;height:1px;background:var(--border)}
+.date-sep span{padding:0 12px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+/* Thought timer */
+.thought-time{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+
+/* Suggestions chips */
+.suggestions{display:flex;flex-wrap:wrap;gap:8px;max-width:800px;width:100%;margin:0 auto;padding:8px 0}
+.suggestion-chip{padding:8px 14px;border-radius:10px;border:1px solid var(--border-2);background:var(--surface);
+  color:var(--text-2);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.suggestion-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* Notifications */
+.topbar-notif{position:relative;cursor:pointer;padding:6px;border-radius:6px;color:var(--muted);display:flex;align-items:center}
+.topbar-notif:hover{background:var(--surface-2);color:var(--text)}
+.notif-badge{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:var(--red);
+  color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.notif-panel{position:fixed;top:50px;right:16px;width:320px;max-width:90vw;max-height:400px;
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);
+  z-index:50;display:none;flex-direction:column;overflow:hidden}
+.notif-panel.show{display:flex}
+.notif-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)}
+.notif-clear{background:none;border:none;color:var(--accent);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit}
+.notif-list{overflow-y:auto;flex:1;max-height:320px}
+.notif-item{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.notif-item:hover{background:var(--surface-2)}
+.notif-item:last-child{border-bottom:none}
+.notif-icon{width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.notif-content{flex:1;min-width:0}
+.notif-text{font-size:12px;color:var(--text);line-height:1.4}
+.notif-time{font-size:10px;color:var(--muted);margin-top:2px}
+.notif-empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:13px}
+
+/* Thinking — animated face indicator */
+.thinking{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin-bottom:16px;padding:12px 0}
+.thinking-face{width:32px;height:32px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0}
+.thinking-face::before{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;top:11px;left:8px;animation:eyeMove 2s ease-in-out infinite}
+.thinking-face::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;top:11px;right:8px;animation:eyeMove 2s ease-in-out infinite .1s}
+@keyframes eyeMove{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}50%{transform:translateX(2px)}75%{transform:translateX(-1px)}}
+.thinking-text{display:flex;flex-direction:column;gap:2px}
+.thinking-label{font-weight:600;color:var(--text-2);font-size:12px}
+.thinking-status{font-size:11px;color:var(--muted);animation:fadeInOut 2s ease-in-out infinite}
+@keyframes fadeInOut{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* Tool indicator */
+.tool-indicator{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;
+  background:var(--accent-soft);border:1px solid rgba(59,130,246,.15);border-radius:12px;font-size:12px;color:var(--accent);
+  margin-bottom:14px;font-weight:500}
+
+/* ── Input area ── */
+.input-area{padding:10px 16px;background:var(--surface);flex-shrink:0;border-top:1px solid var(--border)}
+.input-wrap{display:flex;align-items:flex-end;gap:8px;max-width:800px;margin:0 auto;
+  background:var(--surface-2);border:1.5px solid var(--border-2);border-radius:14px;padding:8px 12px;transition:border-color .15s}
+.input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+#chatInput{flex:1;background:transparent;border:none;outline:none;color:var(--text);
+  font-size:14px;font-family:inherit;resize:none;max-height:100px;min-height:20px;line-height:1.5}
+#chatInput::placeholder{color:var(--muted)}
+.input-btn{width:32px;height:32px;border-radius:8px;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;color:var(--muted);transition:all .15s;flex-shrink:0}
+.input-btn:hover{background:var(--surface-3);color:var(--text)}
+.input-btn.send{background:var(--accent);color:#fff;border-radius:10px}
+.input-btn.send:hover{background:var(--accent-hover)}
+.input-btn.send:disabled{opacity:.4;cursor:not-allowed}
+.input-btn.send.stopping{background:var(--red);color:#fff}
+.input-btn.send.stopping:hover{background:var(--red);filter:brightness(1.1)}
+.input-btn.recording{background:var(--red);color:#fff;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+/* Mobile */
+@media(max-width:768px){
+  .input-area{padding:8px 10px}
+  .input-wrap{padding:6px 10px;border-radius:12px}
+  .chat-container{padding:12px 8px}
+  .msg{max-width:100%}
+  .msg-bubble{font-size:13px;padding:10px 14px;max-width:100%}
+  .topbar{padding:8px 12px}
+  .welcome{padding:20px 12px}
+  .welcome-title{font-size:18px}
+  .welcome-sub{font-size:13px}
+}
+@media(min-width:1024px){
+  #sidebar{position:relative;height:auto;transform:translateX(0);transition:margin-left .25s ease;margin-left:-260px}
+  #sidebar.desktop-shown{margin-left:0}
+  #sidebar.desktop-hidden{margin-left:-260px}
+  .sb-overlay{display:none !important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
+<aside id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo"><i data-lucide="bell-ring" style="width:20px;height:20px;color:#fff"></i></div>
+    <div class="sb-brand"><div class="sb-brand-name">{{ app_name }}</div><div class="sb-brand-school">{{ school_name }}</div></div>
+    <div class="sb-toggle" onclick="toggleSidebar()" title="Collapse"><i data-lucide="panel-left-close" style="width:18px;height:18px"></i></div>
+  </div>
+  <div class="sb-new-chat" onclick="newChat()"><i data-lucide="plus" style="width:16px;height:16px"></i> New Chat</div>
+  <div class="sb-section-label">Conversations</div>
+  <div class="sb-chats" id="chatList"></div>
+  <div class="sb-footer">
+    <div class="sb-user" onclick="togglePopup()">
+      <div class="sb-avatar" id="userAvatar"></div>
+      <div class="sb-user-info"><div class="sb-user-name" id="userName"></div><div class="sb-user-role" id="userRole"></div></div>
+      <i data-lucide="chevron-up" style="width:16px;height:16px;color:var(--muted)"></i>
+    </div>
+    <div class="popup-menu" id="popupMenu">
+      <div class="popup-item" onclick="window.location.href='/settings'"><i data-lucide="settings" style="width:15px;height:15px"></i> Settings</div>
+      <div class="popup-item admin-only" onclick="window.location.href='/admin'"><i data-lucide="shield" style="width:15px;height:15px"></i> Admin Panel</div>
+      <div class="popup-item admin-only" onclick="window.location.href='/bell-monitor'"><i data-lucide="bell-ring" style="width:15px;height:15px"></i> Bell Monitor</div>
+      <div class="popup-sep"></div>
+      <div class="popup-item danger" onclick="logout()"><i data-lucide="log-out" style="width:15px;height:15px"></i> Sign out</div>
+    </div>
+  </div>
+</aside>
+
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-hamburger" onclick="toggleSidebar()"><i data-lucide="menu" style="width:20px;height:20px"></i></div>
+    <div class="topbar-title" id="topbarTitle">New chat</div>
+    <div class="topbar-notif" id="topbarNotif" onclick="toggleNotifPanel()" title="Notifications">
+      <i data-lucide="bell" style="width:18px;height:18px"></i>
+      <span class="notif-badge" id="notifBadge" style="display:none">0</span>
+    </div>
+    <div class="topbar-model" id="topbarModel">{{ assistant_name }}</div>
+  </div>
+  <div class="chat-container" id="chatContainer">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon"><i data-lucide="bell-ring" style="width:48px;height:48px;color:var(--accent)"></i></div>
+      <div class="welcome-title">Welcome back, <span id="welcomeName"></span> 👋</div>
+      <div class="welcome-sub">I'm your {{ assistant_name }}. Ask me about your schedule, postpone a period, swap classes, or check today's status.</div>
+      <div class="suggestions" style="justify-content:center;margin-top:20px">
+        <div class="suggestion-chip" onclick="useSuggestion('What is my schedule today?')">📅 My schedule today</div>
+        <div class="suggestion-chip" onclick="useSuggestion('What period is it right now?')">⏰ Current period</div>
+        <div class="suggestion-chip" onclick="useSuggestion('What are the break times?')">☕ Break times</div>
+        <div class="suggestion-chip" onclick="useSuggestion('List all teachers')">👥 All teachers</div>
+      </div>
+    </div>
+  </div>
+  <div id="followupArea" style="display:none">
+    <div class="suggestions" id="followupChips"></div>
+  </div>
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="chatInput" placeholder="Ask {{ assistant_name }}..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="input-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice input"><i data-lucide="mic" style="width:18px;height:18px"></i></button>
+      <button class="input-btn send" id="sendBtn" onclick="handleSendBtn()" title="Send"><i data-lucide="arrow-up" style="width:18px;height:18px"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification Panel -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-header"><span style="font-weight:600;font-size:14px">Notifications</span><button class="notif-clear" onclick="clearNotifs()">Clear all</button></div>
+  <div class="notif-list" id="notifList"><div class="notif-empty">No notifications yet</div></div>
+</div>
+
+</div>
+
+<!-- Confirm dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box" role="dialog" aria-modal="true">
+    <div class="confirm-title" id="confirmTitle">Are you sure?</div>
+    <div class="confirm-msg" id="confirmMsg"></div>
+    <div class="confirm-actions">
+      <button class="confirm-btn cancel" id="confirmCancel">Cancel</button>
+      <button class="confirm-btn ok" id="confirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification sound (short chime) -->
+<audio id="notifSound" preload="auto" src="data:audio/wav;base64,UklGRl4FAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YToFAACAgICAgICAgICAgICAgICA0NDQ0Ozs7Oz4+Pj4+Pj4+Ozs7OzQ0NDQgICAgICAgICAgICAgICAgIBwcHBwUFBQUDg4ODgoKCgoKCgoKDg4ODhQUFBQcHBwcICAgICgoKCgwMDAwNjY2Njo6Ojo6Ojo6NjY2NjAwMDAoKCgoICAgIBwcHBwUFBQUDg4ODgoKCgoKCgoKDg4ODhQUFBQcHBwcICAgICgoKCgwMDAwNjY2Njo6Ojo6Ojo6NjY2NjAwMDAoKCgoICAgIBwcHBwYGBgYFBQUFBISEhIQEBAQEBAQEBISEhIUFBQUGBgYGBwcHBwgICAgKCgoKDAwMDA0NDQ0ODg4ODg4ODg0NDQ0MDAwMCgoKCggICAgHBwcHBgYGBgUFBQUEhISEhAQEBAQEBAQEhISEhQUFBQYGBgYHBwcHCAgICAoKCgoMDAwMDQ0NDQ4ODg4ODg4ODQ0NDQwMDAwKCgoKCAgICAgICAgICAgICAgICAgICAgICAgICA"></audio>
+
+<script>
+let currentUser=null,conversations=[],activeConvId=null,ws=null,isStreaming=false,recognition=null;
+
+document.addEventListener("DOMContentLoaded",async()=>{lucide.createIcons();await loadUser();await loadHistory();await restoreActiveConv();initVoice();});
+
+// Re-open the conversation the user was last in (survives a page refresh).
+async function restoreActiveConv(){
+  const saved=localStorage.getItem("sb_active_conv");
+  if(saved&&conversations.some(c=>c.id===saved)){await loadConversation(saved);}
+  else if(saved){localStorage.removeItem("sb_active_conv");}
+}
+
+async function loadUser(){
+  const r=await fetch("/api/auth/me");if(!r.ok){window.location.href="/login";return;}
+  currentUser=await r.json();
+  document.getElementById("userName").textContent=currentUser.display_name;
+  document.getElementById("userRole").textContent=currentUser.role.replace(/_/g," ").toLowerCase();
+  document.getElementById("userAvatar").textContent=currentUser.full_name.split(" ").map(n=>n[0]).join("").slice(0,2);
+  document.getElementById("welcomeName").textContent=currentUser.display_name;
+  const isAdmin=["SYSTEM_ADMIN","HEAD_MASTER","ACADEMIC_MASTER"].includes(currentUser.role);
+  document.querySelectorAll(".admin-only").forEach(el=>{el.style.display=isAdmin?"":"none";});
+}
+
+async function loadHistory(){const r=await fetch("/api/chat/history");if(!r.ok)return;conversations=await r.json();renderChatList();}
+
+function renderChatList(){
+  const el=document.getElementById("chatList");
+  if(!conversations.length){el.innerHTML='<div style="padding:16px;color:var(--muted);font-size:12px;text-align:center">No conversations yet</div>';return;}
+  el.innerHTML=conversations.map(c=>`<div class="sb-chat-item ${c.id===activeConvId?'active':''}" onclick="loadConversation('${c.id}')"><span style="flex:1;overflow:hidden;text-overflow:ellipsis">${escHtml(c.title)}</span><span class="chat-menu-btn" onclick="event.stopPropagation();toggleChatMenu('${c.id}')"><i data-lucide="ellipsis" style="width:14px;height:14px"></i></span><div class="chat-ctx-menu" id="ctx-${c.id}"><div class="chat-ctx-item" onclick="event.stopPropagation();renameConv('${c.id}')"><i data-lucide="pencil" style="width:12px;height:12px"></i> Rename</div><div class="chat-ctx-item" onclick="event.stopPropagation();archiveConv('${c.id}')"><i data-lucide="archive" style="width:12px;height:12px"></i> Archive</div><div class="chat-ctx-item danger" onclick="event.stopPropagation();deleteConv('${c.id}')"><i data-lucide="trash-2" style="width:12px;height:12px"></i> Delete</div></div></div>`).join("");
+  lucide.createIcons();
+}
+function toggleChatMenu(id){const menu=document.getElementById("ctx-"+id);document.querySelectorAll(".chat-ctx-menu").forEach(m=>{if(m.id!=="ctx-"+id)m.classList.remove("show");});menu.classList.toggle("show");}
+function renameConv(id){const title=prompt("Rename conversation:");if(!title)return;fetch(`/api/chat/${id}/rename`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title})}).then(()=>{const c=conversations.find(x=>x.id===id);if(c)c.title=title;renderChatList();});}
+function archiveConv(id){deleteConv(id);}// Archive = delete for now
+document.addEventListener("click",e=>{if(!e.target.closest(".chat-menu-btn")&&!e.target.closest(".chat-ctx-menu"))document.querySelectorAll(".chat-ctx-menu").forEach(m=>m.classList.remove("show"));});
+
+async function newChat(){const r=await fetch("/api/chat/new",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:"New chat"})});if(!r.ok)return;const c=await r.json();activeConvId=c.id;localStorage.setItem("sb_active_conv",c.id);conversations.unshift(c);renderChatList();clearChat();connectWS();}
+
+async function loadConversation(id){activeConvId=id;localStorage.setItem("sb_active_conv",id);renderChatList();const c=conversations.find(x=>x.id===id);document.getElementById("topbarTitle").textContent=c?c.title:"Chat";const r=await fetch(`/api/chat/${id}/messages`);if(!r.ok)return;const msgs=await r.json();clearChat();msgs.forEach(m=>appendMessage(m.role,m.content,m.created_at));scrollBottom();connectWS();}
+
+async function deleteConv(id){document.querySelectorAll(".chat-ctx-menu").forEach(m=>m.classList.remove("show"));const conv=conversations.find(x=>x.id===id);const ok=await confirmAction({title:"Delete chat?",message:`This will permanently delete "${(conv&&conv.title)||"this conversation"}" and all of its messages. This can't be undone.`,confirmText:"Delete",danger:true});if(!ok)return;await fetch(`/api/chat/${id}`,{method:"DELETE"});conversations=conversations.filter(c=>c.id!==id);if(activeConvId===id){activeConvId=null;localStorage.removeItem("sb_active_conv");clearChat();}renderChatList();}
+
+function clearChat(){lastMsgDay=null;const c=document.getElementById("chatContainer");c.innerHTML=`<div class="welcome"><div class="welcome-icon"><i data-lucide="bell-ring" style="width:48px;height:48px;color:var(--accent)"></i></div><div class="welcome-title">Welcome back, ${escHtml(currentUser?.display_name||"")} 👋</div><div class="welcome-sub">I'm your School Assistant. Ask me about your schedule, postpone a period, or check today's status.</div><div class="suggestions" style="justify-content:center;margin-top:20px"><div class="suggestion-chip" onclick="useSuggestion('What is my schedule today?')">📅 My schedule</div><div class="suggestion-chip" onclick="useSuggestion('What period is it now?')">⏰ Current period</div><div class="suggestion-chip" onclick="useSuggestion('What are the break times?')">☕ Breaks</div><div class="suggestion-chip" onclick="useSuggestion('List all teachers')">👥 Teachers</div></div></div>`;lucide.createIcons({nodes:[c]});hideFollowups();}
+
+function connectWS(){if(ws){try{ws.close();}catch(e){}ws=null;}if(!activeConvId)return;return new Promise((resolve)=>{const p=location.protocol==="https:"?"wss:":"ws:";ws=new WebSocket(`${p}//${location.host}/ws/chat/${activeConvId}`);ws.onopen=()=>{resolve(true);};ws.onmessage=e=>handleWSMessage(JSON.parse(e.data));ws.onerror=()=>{resolve(false);};ws.onclose=()=>{if(!streamBubble){isStreaming=false;setStreamingUI(false);}};setTimeout(()=>resolve(false),5000);});}
+
+function handleWSMessage(d){switch(d.type){case"thinking":showThinking(d.content);break;case"tool_call":showToolCall(d.tool);break;case"tool_result":updateThinking("Analyzing results...");break;case"resume":resumeStream(d.content);break;case"token":appendStreamToken(d.content);break;case"done":finalizeStream(false);break;case"stopped":finalizeStream(true);break;case"error":hideThinking();streamBubble=null;streamContent="";isStreaming=false;setStreamingUI(false);showError(d.content);break;}}
+function updateThinking(t){const el=document.querySelector("#thinkingIndicator .thinking-status");if(el)el.textContent=t;}
+
+// Toggle the send button between "send" and "stop generating".
+function setStreamingUI(on){
+  isStreaming=on;
+  const btn=document.getElementById("sendBtn");if(!btn)return;
+  if(on){btn.classList.add("stopping");btn.title="Stop generating";btn.innerHTML='<i data-lucide="square" style="width:16px;height:16px"></i>';}
+  else{btn.classList.remove("stopping");btn.title="Send";btn.innerHTML='<i data-lucide="arrow-up" style="width:18px;height:18px"></i>';}
+  lucide.createIcons({nodes:[btn]});
+}
+function handleSendBtn(){if(isStreaming)stopGeneration();else sendMessage();}
+function stopGeneration(){if(ws&&ws.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({type:"stop"}));}catch(e){}}}
+
+// Rebuild the in-progress assistant bubble after a refresh (catch-up text).
+function resumeStream(content){hideThinking();setStreamingUI(true);thinkStartTime=null;if(!streamBubble)appendStreamToken("");streamContent=content||"";streamBubble.querySelector(".msg-bubble").innerHTML=renderMarkdown(streamContent);scrollBottom();}
+
+async function sendMessage(){const input=document.getElementById("chatInput");const text=input.value.trim();if(!text||isStreaming)return;if(!activeConvId){const r=await fetch("/api/chat/new",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:text.slice(0,80)})});if(!r.ok)return;const c=await r.json();activeConvId=c.id;localStorage.setItem("sb_active_conv",c.id);conversations.unshift(c);renderChatList();}const w=document.querySelector(".welcome");if(w)w.remove();appendMessage("user",text);input.value="";autoResize(input);scrollBottom();isStreaming=true;setStreamingUI(true);thinkStartTime=Date.now();showThinking("Processing your request...");if(!ws||ws.readyState!==WebSocket.OPEN){const ok=await connectWS();if(!ok){hideThinking();showError("Connection failed. Please refresh the page.");isStreaming=false;setStreamingUI(false);thinkStartTime=null;return;}}ws.send(JSON.stringify({type:"message",content:text}));}
+
+function handleKey(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,120)+"px";}
+
+let streamBubble=null,streamContent="",thinkStartTime=null,lastMsgDay=null;
+
+// Format a Date as a short clock time, e.g. "10:42 AM".
+function fmtTime(d){try{return d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(e){return"";}}
+// Parse a server timestamp. Naive (no tz) values are stored UTC, so treat them as UTC.
+function parseTs(s){if(!s)return new Date();const hasTz=/[zZ]|[+-]\d\d:?\d\d$/.test(s);return new Date(hasTz?s:s+"Z");}
+// Day bucket key for grouping messages by calendar day.
+function dayKey(d){return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();}
+// Human label for a date separator: "Today", "Yesterday", or a full date.
+function fmtDateLabel(d){
+  const now=new Date();
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const that=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const diff=Math.round((today-that)/86400000);
+  if(diff===0)return"Today";if(diff===1)return"Yesterday";
+  const opts=(d.getFullYear()===now.getFullYear())?{month:"long",day:"numeric"}:{year:"numeric",month:"long",day:"numeric"};
+  try{return d.toLocaleDateString([],opts);}catch(e){return that.toDateString();}
+}
+// Insert a date separator when the day changes since the last rendered message.
+function maybeInsertDateSep(d){
+  const k=dayKey(d);if(k===lastMsgDay)return;lastMsgDay=k;
+  const c=document.getElementById("chatContainer");
+  const s=document.createElement("div");s.className="date-sep";
+  s.innerHTML=`<span>${escHtml(fmtDateLabel(d))}</span>`;
+  c.appendChild(s);
+}
+
+function appendMessage(role,content,ts){
+  const when=ts?parseTs(ts):new Date();
+  maybeInsertDateSep(when);
+  const c=document.getElementById("chatContainer");const d=document.createElement("div");d.className=`msg ${role}`;
+  const i=role==="assistant"?'<i data-lucide="bell-ring" style="width:14px;height:14px"></i>':(currentUser?currentUser.full_name.split(" ").map(n=>n[0]).join("").slice(0,2):"U");
+  const timeStr=fmtTime(when);
+  const actions=role==="assistant"
+    ?`<div class="msg-actions"><button class="msg-action" onclick="copyMsg(this)" title="Copy"><i data-lucide="copy" style="width:14px;height:14px"></i></button><button class="msg-action" onclick="likeMsg(this)" title="Good"><i data-lucide="thumbs-up" style="width:14px;height:14px"></i></button><button class="msg-action" onclick="dislikeMsg(this)" title="Bad"><i data-lucide="thumbs-down" style="width:14px;height:14px"></i></button><button class="msg-action" onclick="regenMsg()" title="Regenerate"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i></button></div>`
+    :`<div class="msg-actions"><button class="msg-action" onclick="copyMsg(this)" title="Copy"><i data-lucide="copy" style="width:14px;height:14px"></i></button><button class="msg-action" onclick="editMsg(this)" title="Edit"><i data-lucide="pencil" style="width:14px;height:14px"></i></button></div>`;
+  d.innerHTML=`<div class="msg-avatar">${i}</div><div style="flex:1;min-width:0"><div class="msg-bubble">${renderMarkdown(content)}</div><div class="msg-meta"><span class="msg-time">${timeStr}</span></div>${actions}</div>`;
+  c.appendChild(d);lucide.createIcons({nodes:[d]});
+  hideFollowups();
+}
+
+function appendStreamToken(t){if(!streamBubble){const c=document.getElementById("chatContainer");hideThinking();maybeInsertDateSep(new Date());streamBubble=document.createElement("div");streamBubble.className="msg assistant";streamBubble.innerHTML='<div class="msg-avatar"><i data-lucide="bell-ring" style="width:14px;height:14px"></i></div><div style="flex:1;min-width:0"><div class="msg-bubble"></div><div class="msg-actions"><button class="msg-action" onclick="copyMsg(this)" title="Copy"><i data-lucide="copy" style="width:14px;height:14px"></i></button><button class="msg-action" onclick="likeMsg(this)" title="Good"><i data-lucide="thumbs-up" style="width:14px;height:14px"></i></button><button class="msg-action" onclick="dislikeMsg(this)" title="Bad"><i data-lucide="thumbs-down" style="width:14px;height:14px"></i></button><button class="msg-action" onclick="regenMsg()" title="Regenerate"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i></button></div></div>';c.appendChild(streamBubble);lucide.createIcons({nodes:[streamBubble]});streamContent="";}streamContent+=t;streamBubble.querySelector(".msg-bubble").innerHTML=renderMarkdown(streamContent);scrollBottom();}
+
+function finalizeStream(stopped){
+  // Add a meta row: response clock time + duration (or a "Stopped" note).
+  if(streamBubble){
+    const wrap=streamBubble.querySelector('[style="flex:1;min-width:0"]');
+    const meta=document.createElement("div");meta.className="msg-meta";
+    let extra="";
+    if(stopped){extra=`<span class="thought-time"><i data-lucide="ban" style="width:11px;height:11px"></i> Stopped</span>`;}
+    else{const elapsed=thinkStartTime?Math.round((Date.now()-thinkStartTime)/1000):null;
+      if(elapsed!==null)extra=`<span class="thought-time"><i data-lucide="clock" style="width:11px;height:11px"></i> Responded in ${elapsed}s</span>`;}
+    meta.innerHTML=`<span class="msg-time">${fmtTime(new Date())}</span>`+extra;
+    wrap.insertBefore(meta,wrap.querySelector('.msg-actions'));
+    lucide.createIcons({nodes:[meta]});
+  }
+  streamBubble=null;streamContent="";thinkStartTime=null;setStreamingUI(false);loadHistory();showFollowups();playNotifSound();addNotification(stopped?"Response stopped":"Response received",stopped?"You stopped the assistant":"Assistant replied to your message");
+}
+
+// Notification sound
+function playNotifSound(){try{const audio=document.getElementById("notifSound");if(audio){audio.currentTime=0;audio.play().catch(()=>{});}}catch(e){}}
+
+// Notifications
+let notifications=[];
+function addNotification(title,text){
+  notifications.unshift({title,text,time:new Date()});
+  updateNotifBadge();
+  renderNotifList();
+}
+function updateNotifBadge(){
+  const badge=document.getElementById("notifBadge");
+  if(notifications.length>0){badge.style.display="flex";badge.textContent=notifications.length>9?"9+":notifications.length;}
+  else{badge.style.display="none";}
+}
+function toggleNotifPanel(){
+  const panel=document.getElementById("notifPanel");panel.classList.toggle("show");
+  if(panel.classList.contains("show"))renderNotifList();
+}
+function renderNotifList(){
+  const list=document.getElementById("notifList");
+  if(!notifications.length){list.innerHTML='<div class="notif-empty">No notifications yet</div>';return;}
+  list.innerHTML=notifications.slice(0,20).map(n=>{
+    const ago=getTimeAgo(n.time);
+    return`<div class="notif-item"><div class="notif-icon"><i data-lucide="bell-ring" style="width:14px;height:14px"></i></div><div class="notif-content"><div class="notif-text">${escHtml(n.text)}</div><div class="notif-time">${ago}</div></div></div>`;
+  }).join("");
+  lucide.createIcons({nodes:[list]});
+}
+function clearNotifs(){notifications=[];updateNotifBadge();renderNotifList();}
+function getTimeAgo(d){const s=Math.floor((Date.now()-d.getTime())/1000);if(s<60)return"Just now";if(s<3600)return Math.floor(s/60)+"m ago";if(s<86400)return Math.floor(s/3600)+"h ago";return"Yesterday";}
+// Close notif panel on outside click
+document.addEventListener("click",e=>{if(!e.target.closest(".notif-panel")&&!e.target.closest(".topbar-notif"))document.getElementById("notifPanel").classList.remove("show");});
+
+// Message actions
+function copyMsg(btn){const bubble=btn.closest('.msg').querySelector('.msg-bubble');const text=bubble.innerText;navigator.clipboard.writeText(text).then(()=>{btn.classList.add('copied');setTimeout(()=>btn.classList.remove('copied'),1500);});}
+function likeMsg(btn){btn.classList.toggle('liked');const disBtn=btn.parentElement.querySelector('[title="Bad response"],[title="Bad"]');if(disBtn)disBtn.classList.remove('disliked');}
+function dislikeMsg(btn){btn.classList.toggle('disliked');const likeBtn=btn.parentElement.querySelector('[title="Good response"],[title="Good"]');if(likeBtn)likeBtn.classList.remove('liked');}
+function editMsg(btn){const bubble=btn.closest('.msg').querySelector('.msg-bubble');const text=bubble.innerText;document.getElementById("chatInput").value=text;document.getElementById("chatInput").focus();autoResize(document.getElementById("chatInput"));}
+function regenMsg(){if(isStreaming)return;const msgs=document.querySelectorAll('.msg.user');const last=msgs[msgs.length-1];if(!last)return;const text=last.querySelector('.msg-bubble').innerText;const lastAssistant=document.querySelector('.msg.assistant:last-of-type');if(lastAssistant)lastAssistant.remove();document.getElementById("chatInput").value=text;sendMessage();}
+
+// Follow-up suggestions
+function showFollowups(){
+  const area=document.getElementById("followupArea");
+  const chips=document.getElementById("followupChips");
+  const suggestions=getContextualSuggestions();
+  if(!suggestions.length){area.style.display="none";return;}
+  chips.innerHTML=suggestions.map(s=>`<div class="suggestion-chip" onclick="useSuggestion('${escHtml(s)}')">${escHtml(s)}</div>`).join("");
+  area.style.display="block";
+}
+function hideFollowups(){document.getElementById("followupArea").style.display="none";}
+function useSuggestion(text){document.getElementById("chatInput").value=text;sendMessage();}
+
+function getContextualSuggestions(){
+  // Generate suggestions based on conversation context
+  const msgs=document.querySelectorAll('.msg');const lastMsg=msgs[msgs.length-1];
+  if(!lastMsg)return["What is my schedule?","Who teaches Mathematics?","Break times"];
+  const text=(lastMsg.querySelector('.msg-bubble')?.innerText||"").toLowerCase();
+  if(text.includes("schedule")||text.includes("period")||text.includes("timetable"))
+    return["Show full weekly timetable","Who else teaches this subject?","Postpone my next period by 5 min"];
+  if(text.includes("teacher")||text.includes("teaches"))
+    return["Show their full schedule","How many periods do they teach?","List all teachers"];
+  if(text.includes("break")||text.includes("lunch")||text.includes("bell"))
+    return["What period is it now?","Show today's status","What time does school end?"];
+  if(text.includes("cancel")||text.includes("postpone")||text.includes("swap"))
+    return["Show my updated schedule","What overrides are active?","Undo this change"];
+  return["What is my schedule today?","What period is it now?","List all teachers","Show Form 3A timetable"];
+}
+function showThinking(t){hideThinking();const c=document.getElementById("chatContainer");const d=document.createElement("div");d.className="thinking";d.id="thinkingIndicator";d.innerHTML=`<div class="thinking-face"></div><div class="thinking-text"><div class="thinking-label">School Assistant</div><div class="thinking-status">${escHtml(t||"Thinking...")}</div></div>`;c.appendChild(d);scrollBottom();}
+function showToolCall(tool){hideThinking();const c=document.getElementById("chatContainer");const d=document.createElement("div");d.className="thinking";d.id="thinkingIndicator";const names={get_my_schedule:"Looking up your schedule...",get_class_timetable:"Fetching class timetable...",get_today_status:"Checking today's status...",get_active_overrides:"Reviewing active overrides...",postpone_period:"Postponing the period...",cancel_period:"Cancelling the period...",swap_periods:"Swapping periods...",running_late:"Sending notification...",request_substitute:"Requesting a substitute..."};d.innerHTML=`<div class="thinking-face"></div><div class="thinking-text"><div class="thinking-label">School Assistant</div><div class="thinking-status">${names[tool]||'Working on it...'}</div></div>`;c.appendChild(d);scrollBottom();}
+function hideThinking(){const el=document.getElementById("thinkingIndicator");if(el)el.remove();}
+function showError(m){appendMessage("assistant",`⚠️ ${m}`);}
+function scrollBottom(){const c=document.getElementById("chatContainer");c.scrollTop=c.scrollHeight;}
+function renderMarkdown(t){if(!t)return"";try{return marked.parse(t);}catch(e){return escHtml(t);}}
+function escHtml(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+
+function toggleSidebar(){
+  const sb=document.getElementById("sidebar");
+  const ov=document.getElementById("sbOverlay");
+  if(window.innerWidth>=1024){
+    sb.classList.toggle("desktop-shown");
+  }else{
+    sb.classList.toggle("open");
+    ov.classList.toggle("show");
+  }
+}
+function togglePopup(){document.getElementById("popupMenu").classList.toggle("show");}
+document.addEventListener("click",e=>{if(!e.target.closest(".sb-footer"))document.getElementById("popupMenu").classList.remove("show");});
+async function logout(){document.getElementById("popupMenu").classList.remove("show");const ok=await confirmAction({title:"Sign out?",message:"You'll need to sign in again to access your chats.",confirmText:"Sign out",danger:true});if(!ok)return;await fetch("/api/auth/logout",{method:"POST"});localStorage.removeItem("sb_active_conv");window.location.href="/login";}
+
+// Reusable styled confirmation dialog → resolves true (confirm) / false (cancel).
+function confirmAction({title="Are you sure?",message="",confirmText="Confirm",danger=false}={}){
+  return new Promise(resolve=>{
+    const ov=document.getElementById("confirmOverlay");
+    document.getElementById("confirmTitle").textContent=title;
+    document.getElementById("confirmMsg").textContent=message;
+    const ok=document.getElementById("confirmOk"),cancel=document.getElementById("confirmCancel");
+    ok.textContent=confirmText;ok.classList.toggle("danger",!!danger);
+    ov.classList.add("show");ok.focus();
+    function cleanup(res){ov.classList.remove("show");ok.onclick=null;cancel.onclick=null;ov.onclick=null;document.removeEventListener("keydown",onKey);resolve(res);}
+    function onKey(e){if(e.key==="Escape"){e.preventDefault();cleanup(false);}else if(e.key==="Enter"){e.preventDefault();cleanup(true);}}
+    ok.onclick=()=>cleanup(true);cancel.onclick=()=>cleanup(false);
+    ov.onclick=e=>{if(e.target===ov)cleanup(false);};
+    document.addEventListener("keydown",onKey);
+  });
+}
+
+let isRecording=false;
+function initVoice(){if(!("webkitSpeechRecognition" in window)&&!("SpeechRecognition" in window)){document.getElementById("voiceBtn").style.display="none";return;}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;recognition=new SR();recognition.continuous=false;recognition.interimResults=true;recognition.lang="en-US";recognition.onresult=e=>{let t="";for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;document.getElementById("chatInput").value=t;autoResize(document.getElementById("chatInput"));};recognition.onend=()=>{isRecording=false;document.getElementById("voiceBtn").classList.remove("recording");};}
+function toggleVoice(){if(!recognition)return;if(isRecording)recognition.stop();else{recognition.start();isRecording=true;document.getElementById("voiceBtn").classList.add("recording");}}
+</script>
+<style>@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}</style>
+</body>
+</html>

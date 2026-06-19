@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign in · {{ app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/theme.css"/>
+  <script src="/static/theme.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    .auth-page{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;
+      background:var(--bg);position:relative;overflow:hidden}
+    .auth-page::before{content:"";position:absolute;top:-40%;left:50%;transform:translateX(-50%);
+      width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,var(--accent-soft) 0%,transparent 70%);pointer-events:none;opacity:.6}
+    .auth-container{width:100%;max-width:400px;position:relative;z-index:1}
+    .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+      padding:32px 24px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    .auth-header{text-align:center;margin-bottom:32px}
+    .auth-logo{width:60px;height:60px;border-radius:16px;background:var(--accent);margin:0 auto 16px;
+      display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(59,130,246,.25)}
+    .auth-title{font-size:24px;font-weight:800;letter-spacing:-.5px;margin-bottom:4px}
+    .auth-subtitle{font-size:13px;color:var(--muted)}
+    .field{margin-bottom:18px}
+    .field-label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:7px;letter-spacing:.2px}
+    .field-input{display:flex;align-items:center;gap:10px;background:var(--surface-2);
+      border:1.5px solid var(--border-2);border-radius:12px;padding:12px 14px;transition:all .15s}
+    .field-input:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+    .field-input input{flex:1;background:transparent;border:none;outline:none;color:var(--text);
+      font-size:14px;font-family:inherit}
+    .field-input input::placeholder{color:var(--muted)}
+    .field-input i{color:var(--muted);flex-shrink:0}
+    .field-input .pw-toggle{cursor:pointer;color:var(--muted);padding:2px;border-radius:4px;transition:color .12s}
+    .field-input .pw-toggle:hover{color:var(--text)}
+    .auth-btn{width:100%;padding:13px;border-radius:12px;border:none;background:var(--accent);
+      color:#fff;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;
+      transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+    .auth-btn:hover{background:var(--accent-hover);transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,130,246,.3)}
+    .auth-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+    .auth-btn:active{transform:translateY(0)}
+    .auth-error{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:var(--red);
+      font-size:13px;padding:11px 14px;border-radius:10px;margin-bottom:18px;display:none;
+      align-items:center;gap:8px}
+    .auth-error.show{display:flex}
+    .auth-footer{text-align:center;margin-top:24px;font-size:12px;color:var(--muted-2)}
+    .auth-hint{text-align:center;margin-top:16px;font-size:12px;color:var(--muted);line-height:1.6}
+    .auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted-2);font-size:11px}
+    .auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:var(--border)}
+  </style>
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="auth-logo"><i data-lucide="bell-ring" style="width:28px;height:28px;color:#fff"></i></div>
+          <div class="auth-title">{{ app_name }}</div>
+          <div class="auth-subtitle">{{ school_name }}</div>
+        </div>
+
+        <div class="auth-error" id="error">
+          <i data-lucide="alert-circle" style="width:16px;height:16px;flex-shrink:0"></i>
+          <span id="errorText"></span>
+        </div>
+
+        <form id="loginForm" autocomplete="on">
+          <div class="field">
+            <label class="field-label" for="identifier">Username or Email</label>
+            <div class="field-input">
+              <i data-lucide="user" style="width:16px;height:16px"></i>
+              <input id="identifier" name="identifier" type="text" autocomplete="username"
+                     placeholder="Enter your username or email" required autofocus/>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="password">Password</label>
+            <div class="field-input">
+              <i data-lucide="lock" style="width:16px;height:16px"></i>
+              <input id="password" name="password" type="password" autocomplete="current-password"
+                     placeholder="Enter your password" required/>
+              <span class="pw-toggle" id="togglePw"><i data-lucide="eye" style="width:16px;height:16px"></i></span>
+            </div>
+          </div>
+
+          <button type="submit" class="auth-btn" id="submitBtn">
+            <i data-lucide="log-in" style="width:16px;height:16px"></i>
+            <span>Sign In</span>
+          </button>
+        </form>
+
+        <div class="auth-hint">
+          Use the credentials provided by your school administrator
+        </div>
+
+        <div class="auth-footer">{{ school_name }} · {{ app_name }} System</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+    const form=document.getElementById("loginForm");
+    const errBox=document.getElementById("error");
+    const errText=document.getElementById("errorText");
+    const btn=document.getElementById("submitBtn");
+    const pw=document.getElementById("password");
+    const toggle=document.getElementById("togglePw");
+    let showingPw=false;
+
+    toggle.addEventListener("click",()=>{
+      showingPw=!showingPw;
+      pw.type=showingPw?"text":"password";
+      toggle.innerHTML=showingPw?'<i data-lucide="eye-off" style="width:16px;height:16px"></i>':'<i data-lucide="eye" style="width:16px;height:16px"></i>';
+      lucide.createIcons({nodes:[toggle]});
+    });
+
+    function showError(msg){errText.textContent=msg;errBox.classList.add("show");}
+
+    form.addEventListener("submit",async(e)=>{
+      e.preventDefault();
+      errBox.classList.remove("show");
+      btn.disabled=true;
+      btn.innerHTML='<svg class="spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m-7.07-3.93 2.83-2.83m8.48-8.48 2.83-2.83M2 12h4m12 0h4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83" stroke-dasharray="60" stroke-dashoffset="60"><animate attributeName="stroke-dashoffset" dur="1s" values="60;0;60" repeatCount="indefinite"/></path></svg><span>Signing in...</span>';
+      try{
+        const res=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifier:document.getElementById("identifier").value.trim(),password:pw.value})});
+        if(!res.ok){const d=await res.json().catch(()=>({}));showError(d.detail||"Invalid credentials. Please try again.");btn.disabled=false;btn.innerHTML='<i data-lucide="log-in" style="width:16px;height:16px"></i><span>Sign In</span>';lucide.createIcons({nodes:[btn]});return;}
+        window.location.href="/";
+      }catch(err){showError("Network error. Is the server running?");btn.disabled=false;btn.innerHTML='<i data-lucide="log-in" style="width:16px;height:16px"></i><span>Sign In</span>';lucide.createIcons({nodes:[btn]});}
+    });
+  </script>
+</body>
+</html>

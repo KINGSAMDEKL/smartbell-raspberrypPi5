@@ -1,0 +1,22 @@
+[Unit]
+Description=SmartBell connectivity-aware LLM router (Groq online / local 3B offline)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/smartbell-pi
+Environment=PYTHONPATH=/home/pi/smartbell-pi/src
+# Set your cloud + local model config here (or via an EnvironmentFile=).
+Environment=GROQ_API_KEY=
+Environment=GROQ_MODEL=llama-3.3-70b-versatile
+Environment=LOCAL_BASE_URL=http://localhost:8080/v1
+Environment=LOCAL_MODEL=qwen2.5-3b
+Environment=ROUTER_PORT=4000
+ExecStart=/home/pi/smartbell-pi/.venv/bin/python -m llm_router
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

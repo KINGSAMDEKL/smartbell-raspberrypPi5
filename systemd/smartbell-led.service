@@ -1,0 +1,20 @@
+[Unit]
+Description=SmartBell status LED indicator (heartbeat / ringing / emergency)
+After=network-online.target smartbell-backend.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/smartbell-pi
+Environment=PYTHONPATH=/home/pi/smartbell-pi/src
+Environment=LED_BASE_URL=http://localhost:8000
+Environment=LED_GPIO=27
+Environment=LED_MODE=auto
+ExecStart=/home/pi/smartbell-pi/.venv/bin/python -m led_indicator
+Restart=always
+RestartSec=5
+SupplementaryGroups=gpio
+
+[Install]
+WantedBy=multi-user.target

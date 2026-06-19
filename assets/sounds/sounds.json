@@ -1,0 +1,11 @@
+{
+  "_comment": "Maps each SmartBell bell PATTERN to an event sound folder. Drop one or more .wav/.mp3 files into the folder; the bell player picks one (random if several). 'loop' repeats until a stop event (used for the emergency/continuous pattern).",
+  "patterns": {
+    "SINGLE":     { "folder": "period",    "volume": 0.9, "loop": false, "use": "Period start / end" },
+    "DOUBLE":     { "folder": "break",     "volume": 0.9, "loop": false, "use": "Break" },
+    "LONG":       { "folder": "lunch",     "volume": 1.0, "loop": false, "use": "Lunch" },
+    "MELODY":     { "folder": "assembly",  "volume": 1.0, "loop": false, "use": "Assembly" },
+    "CONTINUOUS": { "folder": "emergency", "volume": 1.0, "loop": true,  "use": "Emergency (rings until stopped)" }
+  },
+  "fallback_synth": true
+}

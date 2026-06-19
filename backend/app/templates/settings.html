@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Settings · {{ app_name }}</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/theme.css"/>
+<script src="/static/theme.js"></script>
+<script src="/static/session_guard.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+*{box-sizing:border-box}
+#app{display:flex;height:100vh;overflow:hidden}
+
+/* Sidebar */
+#sidebar{width:250px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;
+  position:fixed;top:0;left:0;height:100vh;z-index:40;transform:translateX(-100%);transition:transform .25s ease}
+#sidebar.open{transform:translateX(0)}
+.sb-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:35;display:none}
+.sb-overlay.show{display:block}
+.sb-header{padding:18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.sb-logo{width:34px;height:34px;background:var(--accent);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-title{font-weight:700;font-size:15px}
+.sb-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:2px 8px;
+  border-radius:8px;cursor:pointer;color:var(--text-2);font-size:13px;font-weight:500;transition:all .12s}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-section{padding:12px 16px 4px;font-size:10px;font-weight:600;color:var(--muted-2);
+  text-transform:uppercase;letter-spacing:.7px;margin-top:8px}
+.nav-back{margin-top:auto;padding:12px;border-top:1px solid var(--border)}
+.nav-back a{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:13px;
+  font-weight:600;text-decoration:none;padding:8px 12px;border-radius:8px;transition:all .12s}
+.nav-back a:hover{background:var(--accent-soft)}
+
+/* Main */
+#main{flex:1;overflow-y:auto;display:flex;flex-direction:column;background:var(--bg);height:100vh;height:100dvh}
+.topbar{padding:16px 28px;border-bottom:1px solid var(--border);background:var(--surface);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:sticky;top:0;z-index:10;gap:12px}
+.topbar-hamburger{cursor:pointer;color:var(--muted);padding:6px;border-radius:6px;display:flex;align-items:center}
+.topbar-hamburger:hover{background:var(--surface-2);color:var(--text)}
+.topbar-title{font-size:17px;font-weight:700}
+.topbar-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.content{padding:28px;flex:1}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px}
+.card-header{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--border)}
+.card-icon{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);
+  display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0}
+.card-text h3{font-size:14px;font-weight:600;margin:0}
+.card-text p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.card-body{padding:0}
+.card-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+
+/* Setting Rows */
+.s-row{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;
+  border-bottom:1px solid var(--border);gap:14px;transition:background .1s}
+.s-row:last-child{border-bottom:none}
+.s-row:hover{background:var(--surface-2)}
+.s-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.s-icon{width:34px;height:34px;border-radius:9px;background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+.s-info{flex:1;min-width:0}
+.s-label{font-size:13px;font-weight:500;color:var(--text)}
+.s-desc{font-size:11px;color:var(--muted);margin-top:2px}
+.s-right{flex-shrink:0;display:flex;align-items:center;gap:8px}
+
+/* Profile Card */
+.profile-hero{display:flex;align-items:center;gap:18px;padding:24px 22px}
+.profile-avatar{width:72px;height:72px;border-radius:50%;background:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;flex-shrink:0}
+.profile-info{flex:1}
+.profile-name{font-size:20px;font-weight:700}
+.profile-meta{font-size:12px;color:var(--muted);margin-top:3px}
+.role-badge{display:inline-block;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;
+  background:var(--accent-soft);color:var(--accent);margin-top:6px}
+
+/* Toggle */
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-track{position:absolute;cursor:pointer;inset:0;background:var(--surface-3);
+  border:1px solid var(--border);border-radius:24px;transition:all .2s}
+.toggle-track::before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;
+  background:#fff;left:2px;bottom:2px;transition:all .2s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.toggle input:checked + .toggle-track{background:var(--accent);border-color:var(--accent)}
+.toggle input:checked + .toggle-track::before{transform:translateX(20px)}
+
+/* Select */
+.s-select{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+  padding:7px 12px;color:var(--text);font-size:12px;font-family:inherit;outline:none;cursor:pointer}
+.s-select:focus{border-color:var(--accent)}
+
+/* Range */
+.s-range{width:100px;accent-color:var(--accent)}
+
+/* Badge */
+.badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:600;flex-shrink:0}
+.badge-green{background:rgba(34,197,94,.12);color:#22c55e}
+.badge-yellow{background:rgba(234,179,8,.12);color:#eab308}
+.badge-red{background:rgba(239,68,68,.12);color:#ef4444}
+.badge-gray{background:var(--surface-3);color:var(--muted)}
+.badge-blue{background:rgba(59,130,246,.12);color:var(--accent)}
+
+/* Theme grid */
+.theme-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:18px 22px}
+.theme-opt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;
+  border-radius:12px;border:2px solid var(--border);cursor:pointer;transition:all .15s}
+.theme-opt:hover{border-color:var(--accent);transform:translateY(-2px)}
+.theme-opt.active{border-color:var(--accent);background:var(--accent-soft)}
+.theme-opt span{font-size:12px;font-weight:500}
+
+/* Form inputs */
+.form-section{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field.full{grid-column:1/-1}
+.form-field label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.form-input{display:flex;align-items:center;gap:10px;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:10px;padding:10px 14px;transition:border-color .15s}
+.form-input:focus-within{border-color:var(--accent)}
+.form-input input,.form-input select{flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-size:13px;font-family:inherit}
+.form-input i{color:var(--muted);flex-shrink:0}
+
+/* Buttons */
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;
+  border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:13px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;
+  border:1px solid var(--border);background:transparent;color:var(--text-2);font-size:12px;
+  font-weight:500;cursor:pointer;font-family:inherit;transition:all .12s}
+.btn-ghost:hover{background:var(--surface-2);border-color:var(--text-2)}
+.btn-danger{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;
+  border:1px solid var(--red);background:transparent;color:var(--red);font-size:13px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:all .12s}
+.btn-danger:hover{background:rgba(239,68,68,.08)}
+
+/* Panels */
+.panel{display:none}
+.panel.active{display:block}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:12px 20px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.15);
+  z-index:999;display:none;animation:slideUp .2s ease}
+.toast.show{display:flex;align-items:center;gap:8px}
+@keyframes slideUp{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+@media(min-width:1024px){
+  #sidebar{position:relative;height:auto;transform:translateX(0);transition:margin-left .25s ease;margin-left:-250px}
+  #sidebar.desktop-shown{margin-left:0}
+  #sidebar.desktop-hidden{margin-left:-250px}
+  .sb-overlay{display:none !important}
+  .topbar-hamburger{display:flex}
+}
+@media(max-width:768px){
+  .content{padding:14px 10px}
+  .theme-grid{grid-template-columns:1fr 1fr}
+  .form-row{grid-template-columns:1fr}
+  .s-row{flex-direction:column;align-items:flex-start;gap:8px}
+  .s-right{align-self:stretch}
+  .s-range{width:100%}
+  .card{border-radius:10px}
+  .card-header{padding:14px 16px}
+  .form-section{padding:14px 16px}
+  .topbar{padding:12px 14px}
+  .profile-hero{padding:16px;flex-direction:column;text-align:center}
+  .profile-avatar{width:56px;height:56px;font-size:20px}
+}
+@media(max-width:400px){
+  .theme-grid{grid-template-columns:1fr 1fr;gap:6px}
+  .theme-opt{padding:10px 6px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
+<aside id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo"><i data-lucide="settings" style="width:18px;height:18px;color:#fff"></i></div>
+    <div><div class="sb-title">Settings</div><div class="sb-sub">{{ school_name }}</div></div>
+  </div>
+  <div class="nav-section">Account</div>
+  <div class="nav-item active" data-panel="profile"><i data-lucide="user" style="width:15px;height:15px"></i> Profile</div>
+  <div class="nav-item" data-panel="appearance"><i data-lucide="palette" style="width:15px;height:15px"></i> Appearance</div>
+  <div class="nav-item" data-panel="chat"><i data-lucide="message-square" style="width:15px;height:15px"></i> Chat & Voice</div>
+  <div class="nav-item" data-panel="notifications"><i data-lucide="bell" style="width:15px;height:15px"></i> Notifications</div>
+  <div class="nav-item" data-panel="security"><i data-lucide="shield" style="width:15px;height:15px"></i> Security</div>
+  <div class="nav-section admin-only">Administration</div>
+  <div class="nav-item admin-only" data-panel="school"><i data-lucide="school" style="width:15px;height:15px"></i> School Info</div>
+  <div class="nav-item admin-only" data-panel="ai"><i data-lucide="brain" style="width:15px;height:15px"></i> AI & LLM</div>
+  <div class="nav-item admin-only" data-panel="hardware"><i data-lucide="radio" style="width:15px;height:15px"></i> Hardware</div>
+  <div class="nav-item admin-only" data-panel="system"><i data-lucide="server" style="width:15px;height:15px"></i> System</div>
+  <div class="nav-back"><a href="/"><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Back to Chat</a></div>
+</aside>
+
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-hamburger" onclick="toggleSidebar()"><i data-lucide="menu" style="width:20px;height:20px"></i></div>
+    <div><div class="topbar-title" id="panelTitle">Profile</div><div class="topbar-sub" id="panelSub">Manage your personal information</div></div>
+    <div id="saveIndicator" style="font-size:12px;color:var(--green);display:none"><i data-lucide="check-circle" style="width:14px;height:14px"></i> Saved</div>
+  </div>
+  <div class="content">
+
+<!-- ═══ PROFILE ═══ -->
+<div class="panel active" id="panel-profile">
+  <div class="card">
+    <div class="profile-hero">
+      <div class="profile-avatar" id="pAvatar"></div>
+      <div class="profile-info"><div class="profile-name" id="pName"></div><div class="profile-meta" id="pEmail"></div><div class="role-badge" id="pRole"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="edit" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Edit Profile</h3><p>Update your display name, title, and contact info</p></div></div>
+    <div class="form-section">
+      <div class="form-row">
+        <div class="form-field"><label>Title</label><div class="form-input"><i data-lucide="badge" style="width:14px;height:14px"></i><select id="fTitle"><option value="">None</option><option value="Mr">Mr</option><option value="Mrs">Mrs</option><option value="Ms">Ms</option><option value="Dr">Dr</option><option value="Prof">Prof</option></select></div></div>
+        <div class="form-field"><label>Full Name</label><div class="form-input"><i data-lucide="user" style="width:14px;height:14px"></i><input type="text" id="fName" placeholder="Your full name"/></div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Email</label><div class="form-input"><i data-lucide="mail" style="width:14px;height:14px"></i><input type="email" id="fEmail" placeholder="your@email.com"/></div></div>
+        <div class="form-field"><label>Phone</label><div class="form-input"><i data-lucide="phone" style="width:14px;height:14px"></i><input type="text" id="fPhone" placeholder="+255 xxx xxx xxx"/></div></div>
+      </div>
+    </div>
+    <div class="card-footer"><button class="btn-primary" onclick="saveProfile()"><i data-lucide="save" style="width:14px;height:14px"></i> Save Changes</button></div>
+  </div>
+</div>
+
+<!-- ═══ APPEARANCE ═══ -->
+<div class="panel" id="panel-appearance">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="palette" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Theme</h3><p>Choose your preferred color scheme</p></div></div>
+    <div class="theme-grid" id="themeOptions">
+      <div class="theme-opt" data-theme="light"><i data-lucide="sun" style="width:24px;height:24px"></i><span>Light</span></div>
+      <div class="theme-opt" data-theme="dark"><i data-lucide="moon" style="width:24px;height:24px"></i><span>Dark</span></div>
+      <div class="theme-opt" data-theme="system"><i data-lucide="monitor" style="width:24px;height:24px"></i><span>System</span></div>
+      <div class="theme-opt" data-theme="oled"><i data-lucide="circle" style="width:24px;height:24px"></i><span>OLED</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="type" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Typography</h3><p>Adjust text size for readability</p></div></div>
+    <div class="card-body">
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="a-large-small" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Font Size</div><div class="s-desc">Adjust chat text size (<span id="fontSizeVal">15</span>px)</div></div></div>
+        <div class="s-right"><input type="range" class="s-range" id="fontSize" min="12" max="22" value="15" oninput="updateFontSize(this.value)"></div>
+      </div>
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="panel-left" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Sidebar Open by Default</div><div class="s-desc">Keep the chat sidebar open when you load the page</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox" id="sidebarOpen" onchange="saveSetting('sidebar_open',this.checked)"><span class="toggle-track"></span></label></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CHAT & VOICE ═══ -->
+<div class="panel" id="panel-chat">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="mic" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Voice Input</h3><p>Configure speech-to-text for hands-free input</p></div></div>
+    <div class="card-body">
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="mic" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Enable Voice Input</div><div class="s-desc">Use your microphone to dictate messages</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox" id="voiceEnabled" checked><span class="toggle-track"></span></label></div>
+      </div>
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="languages" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Speech Language</div><div class="s-desc">Language for voice recognition</div></div></div>
+        <div class="s-right"><select class="s-select" id="speechLang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="sw-TZ">Kiswahili (Tanzania)</option></select></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="message-square" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Chat Behavior</h3><p>How the AI assistant responds to you</p></div></div>
+    <div class="card-body">
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="zap" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Stream Responses</div><div class="s-desc">Show words as they arrive (real-time typing effect)</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox" checked><span class="toggle-track"></span></label></div>
+      </div>
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="wrench" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Show Tool Calls</div><div class="s-desc">Display what tools the AI uses (schedule lookup, etc.)</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox" checked><span class="toggle-track"></span></label></div>
+      </div>
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="send" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Send on Enter</div><div class="s-desc">Press Enter to send, Shift+Enter for new line</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox" checked><span class="toggle-track"></span></label></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ NOTIFICATIONS ═══ -->
+<div class="panel" id="panel-notifications">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="bell" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Notification Preferences</h3><p>Control what alerts you receive</p></div></div>
+    <div class="card-body">
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="bell-ring" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Push Notifications</div><div class="s-desc">Browser notifications for schedule changes</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox" id="notifEnabled" onchange="saveSetting('notifications',this.checked)"><span class="toggle-track"></span></label></div>
+      </div>
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="volume-2" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Sound Alerts</div><div class="s-desc">Play a sound when the bell rings or schedule changes</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox"><span class="toggle-track"></span></label></div>
+      </div>
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="calendar" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Period Reminders</div><div class="s-desc">Remind me 5 minutes before my next period</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox" checked><span class="toggle-track"></span></label></div>
+      </div>
+      <div class="s-row">
+        <div class="s-left"><div class="s-icon"><i data-lucide="message-circle" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Announcement Alerts</div><div class="s-desc">Notify on class or school-wide announcements</div></div></div>
+        <div class="s-right"><label class="toggle"><input type="checkbox" checked><span class="toggle-track"></span></label></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SECURITY ═══ -->
+<div class="panel" id="panel-security">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="lock" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Change Password</h3><p>Use a strong password you don't use elsewhere</p></div></div>
+    <div class="form-section">
+      <div class="form-field"><label>Current Password</label><div class="form-input"><i data-lucide="key-round" style="width:14px;height:14px"></i><input type="password" id="pwCurrent" placeholder="Enter current password"/></div></div>
+      <div class="form-field"><label>New Password</label><div class="form-input"><i data-lucide="lock-keyhole" style="width:14px;height:14px"></i><input type="password" id="pwNew" placeholder="At least 6 characters"/></div></div>
+      <div class="form-field"><label>Confirm New Password</label><div class="form-input"><i data-lucide="lock-keyhole" style="width:14px;height:14px"></i><input type="password" id="pwConfirm" placeholder="Repeat new password"/></div></div>
+    </div>
+    <div class="card-footer"><button class="btn-primary" onclick="changePassword()"><i data-lucide="check" style="width:14px;height:14px"></i> Update Password</button></div>
+  </div>
+  <div class="card" style="border-color:rgba(239,68,68,.25)">
+    <div class="card-header"><div class="card-icon" style="background:rgba(239,68,68,.1);color:var(--red)"><i data-lucide="log-out" style="width:16px;height:16px"></i></div><div class="card-text"><h3 style="color:var(--red)">Session</h3><p>Sign out from this device</p></div></div>
+    <div class="card-body">
+      <div class="s-row">
+        <div class="s-left"><div class="s-info"><div class="s-label">Sign Out</div><div class="s-desc">Your session expires in 10 minutes of inactivity</div></div></div>
+        <div class="s-right"><button class="btn-danger" onclick="logout()"><i data-lucide="log-out" style="width:14px;height:14px"></i> Sign Out</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCHOOL INFO (Admin) ═══ -->
+<div class="panel" id="panel-school">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="school" style="width:16px;height:16px"></i></div><div class="card-text"><h3>School Configuration</h3><p>General school information and schedule parameters</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="building" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">School Name</div><div class="s-desc" id="sSchoolName">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="clock" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">School Hours</div><div class="s-desc" id="sSchoolHours">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="timer" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Period Duration</div><div class="s-desc" id="sPeriodMin">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="globe" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Timezone</div><div class="s-desc" id="sTimezone">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="users" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Total Users</div><div class="s-desc" id="sUsers">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="layers" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Classes</div><div class="s-desc" id="sClasses">—</div></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ AI & LLM (Admin) ═══ -->
+<div class="panel" id="panel-ai">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="brain" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Language Model</h3><p>LLM powering the school assistant</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="cpu" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Model</div><div class="s-desc" id="sModel">—</div></div></div><span class="badge badge-green" id="sModelBadge">Active</span></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="globe" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Endpoint (Ollama)</div><div class="s-desc" id="sEndpoint">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="thermometer" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Temperature</div><div class="s-desc">Lower = more deterministic, higher = more creative</div></div></div><span class="badge badge-gray">0.3</span></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="repeat" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Max Tool Iterations</div><div class="s-desc">Safety cap per conversation turn</div></div></div><span class="badge badge-gray">5</span></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="hourglass" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Request Timeout</div><div class="s-desc">Max wait for LLM response</div></div></div><span class="badge badge-gray">120s</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HARDWARE (Admin) ═══ -->
+<div class="panel" id="panel-hardware">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="radio-tower" style="width:16px;height:16px"></i></div><div class="card-text"><h3>MQTT & Bell System</h3><p>Hardware communication bus</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="radio-tower" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">MQTT Broker</div><div class="s-desc" id="sMQTT">—</div></div></div><span class="badge" id="sMQTTBadge">—</span></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="bell-ring" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Bell Scheduler</div><div class="s-desc">APScheduler — deterministic, LLM-independent</div></div></div><span class="badge badge-green" id="sSchedBadge">Running</span></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="cpu" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Bell Controller</div><div class="s-desc">ESP32 via MQTT relay/speaker</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="monitor" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Class Displays</div><div class="s-desc">Raspberry Pi / Android tablet (WebSocket)</div></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SYSTEM (Admin) ═══ -->
+<div class="panel" id="panel-system">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="server" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Server Status</h3><p>Backend resources and connectivity</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="heart-pulse" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Health</div><div class="s-desc">All services operational</div></div></div><span class="badge badge-green">Healthy</span></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="gauge" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">CPU Usage</div><div class="s-desc" id="sCPU">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="memory-stick" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Memory</div><div class="s-desc" id="sRAM">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="hard-drive" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Disk</div><div class="s-desc" id="sDisk">—</div></div></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="database" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Database</div><div class="s-desc" id="sDB">—</div></div></div><span class="badge badge-green">Connected</span></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="code" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Environment</div><div class="s-desc" id="sEnv">—</div></div></div></div>
+    </div>
+  </div>
+</div>
+
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentUser = null;
+let userSettings = {};
+
+const panelMeta = {
+  profile:{title:"Profile",sub:"Manage your personal information"},
+  appearance:{title:"Appearance",sub:"Theme, font size, and layout"},
+  chat:{title:"Chat & Voice",sub:"Voice input and assistant behavior"},
+  notifications:{title:"Notifications",sub:"Control what alerts you receive"},
+  security:{title:"Security",sub:"Password and session management"},
+  school:{title:"School Info",sub:"School configuration and parameters"},
+  ai:{title:"AI & LLM",sub:"Language model configuration"},
+  hardware:{title:"Hardware",sub:"Bell system, MQTT, and devices"},
+  system:{title:"System",sub:"Server health and resources"},
+};
+
+// Nav
+document.querySelectorAll(".nav-item").forEach(el=>{
+  el.addEventListener("click",()=>{
+    const p=el.dataset.panel;
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+    el.classList.add("active");
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+    document.getElementById("panel-"+p).classList.add("active");
+    document.getElementById("panelTitle").textContent=panelMeta[p]?.title||p;
+    document.getElementById("panelSub").textContent=panelMeta[p]?.sub||"";
+    lucide.createIcons();
+    // Close sidebar on mobile after selection
+    if(window.innerWidth<1024)toggleSidebar();
+  });
+});
+function toggleSidebar(){
+  const sb=document.getElementById("sidebar");
+  const ov=document.getElementById("sbOverlay");
+  if(window.innerWidth>=1024){
+    sb.classList.toggle("desktop-shown");
+  }else{
+    sb.classList.toggle("open");
+    ov.classList.toggle("show");
+  }
+}
+
+// Init
+document.addEventListener("DOMContentLoaded",async()=>{
+  lucide.createIcons();
+  await loadUser();
+  await loadSettings();
+  initTheme();
+  await loadAdminData();
+});
+
+async function loadUser(){
+  const r=await fetch("/api/auth/me");
+  if(!r.ok){window.location.href="/login";return;}
+  currentUser=await r.json();
+  const init=currentUser.full_name.split(" ").map(n=>n[0]).join("").slice(0,2);
+  document.getElementById("pAvatar").textContent=init;
+  document.getElementById("pName").textContent=currentUser.display_name;
+  document.getElementById("pEmail").textContent=currentUser.email;
+  document.getElementById("pRole").textContent=currentUser.role.replace(/_/g," ");
+  // Form fields
+  document.getElementById("fTitle").value=currentUser.title||"";
+  document.getElementById("fName").value=currentUser.full_name;
+  document.getElementById("fEmail").value=currentUser.email;
+  document.getElementById("fPhone").value=currentUser.phone||"";
+  // Admin visibility
+  const isAdmin=["SYSTEM_ADMIN","HEAD_MASTER","ACADEMIC_MASTER"].includes(currentUser.role);
+  document.querySelectorAll(".admin-only").forEach(el=>{el.style.display=isAdmin?"":"none";});
+}
+
+async function loadSettings(){
+  const r=await fetch("/api/auth/settings");
+  if(!r.ok)return;
+  userSettings=await r.json();
+  document.getElementById("fontSize").value=userSettings.font_size||15;
+  document.getElementById("fontSizeVal").textContent=userSettings.font_size||15;
+  document.getElementById("sidebarOpen").checked=userSettings.sidebar_open!==false;
+  document.getElementById("notifEnabled").checked=userSettings.notifications!==false;
+}
+
+function initTheme(){
+  const current=window.SmartBellTheme.get();
+  document.querySelectorAll(".theme-opt").forEach(el=>{
+    el.classList.toggle("active",el.dataset.theme===current);
+    el.addEventListener("click",()=>{
+      window.SmartBellTheme.set(el.dataset.theme);
+      document.querySelectorAll(".theme-opt").forEach(o=>o.classList.remove("active"));
+      el.classList.add("active");
+      saveSetting("theme",el.dataset.theme);
+    });
+  });
+}
+
+function updateFontSize(val){
+  document.getElementById("fontSizeVal").textContent=val;
+  saveSetting("font_size",parseInt(val));
+}
+
+async function saveSetting(key,val){
+  const body={};body[key]=val;
+  const r=await fetch("/api/auth/settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(r.ok) showSaved();
+  else{const d=await r.json();toast(d.detail||"Error saving",true);}
+}
+
+async function saveProfile(){
+  const body={
+    full_name:document.getElementById("fName").value,
+    title:document.getElementById("fTitle").value,
+    email:document.getElementById("fEmail").value,
+    phone:document.getElementById("fPhone").value,
+  };
+  const r=await fetch("/api/auth/profile",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(r.ok){toast("Profile saved!");document.getElementById("pName").textContent=d.display_name||body.full_name;document.getElementById("pEmail").textContent=body.email;}
+  else toast(d.detail||"Error saving profile",true);
+}
+
+async function changePassword(){
+  const cur=document.getElementById("pwCurrent").value;
+  const nw=document.getElementById("pwNew").value;
+  const confirm=document.getElementById("pwConfirm").value;
+  if(!cur||!nw)return toast("Fill all password fields",true);
+  if(nw.length<6)return toast("New password must be at least 6 characters",true);
+  if(nw!==confirm)return toast("Passwords do not match",true);
+  const r=await fetch("/api/auth/change-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({current_password:cur,new_password:nw})});
+  const d=await r.json();
+  if(r.ok){toast("Password updated!");document.getElementById("pwCurrent").value="";document.getElementById("pwNew").value="";document.getElementById("pwConfirm").value="";}
+  else toast(d.detail||"Error",true);
+}
+
+async function loadAdminData(){
+  const isAdmin=currentUser&&["SYSTEM_ADMIN","HEAD_MASTER","ACADEMIC_MASTER"].includes(currentUser.role);
+  if(!isAdmin)return;
+  try{
+    const r=await fetch("/api/admin/health");if(!r.ok)return;
+    const d=await r.json();
+    if(d.school){
+      document.getElementById("sSchoolName").textContent=d.school.name;
+      document.getElementById("sSchoolHours").textContent=`${d.school.school_start} — ${d.school.school_end}`;
+      document.getElementById("sPeriodMin").textContent=`${d.school.period_minutes} minutes per period`;
+      document.getElementById("sTimezone").textContent=d.school.timezone;
+    }
+    if(d.stats){
+      document.getElementById("sUsers").textContent=`${d.stats.users} registered users`;
+      document.getElementById("sClasses").textContent=`${d.stats.classes} classes`;
+    }
+    if(d.services){
+      document.getElementById("sModel").textContent=d.services.llm_model;
+      document.getElementById("sEndpoint").textContent=d.services.llm;
+      const mqttOn=d.services.mqtt==="enabled";
+      document.getElementById("sMQTT").textContent=mqttOn?"Connected (localhost:1883)":"Not connected";
+      document.getElementById("sMQTTBadge").textContent=mqttOn?"Enabled":"Disabled";
+      document.getElementById("sMQTTBadge").className=`badge badge-${mqttOn?"green":"yellow"}`;
+      document.getElementById("sSchedBadge").textContent=d.services.scheduler==="enabled"?"Running":"Stopped";
+      document.getElementById("sSchedBadge").className=`badge badge-${d.services.scheduler==="enabled"?"green":"red"}`;
+    }
+    if(d.system){
+      document.getElementById("sCPU").textContent=`${d.system.cpu_percent}% used`;
+      document.getElementById("sRAM").textContent=`${d.system.ram_used_gb} / ${d.system.ram_total_gb} GB (${d.system.ram_percent}%)`;
+      document.getElementById("sDisk").textContent=`${d.system.disk_used_percent}% used`;
+      document.getElementById("sDB").textContent=`SQLite (Development)`;
+      document.getElementById("sEnv").textContent="Development";
+    }
+  }catch(e){}
+}
+
+async function logout(){await fetch("/api/auth/logout",{method:"POST"});window.location.href="/login";}
+
+function showSaved(){
+  const el=document.getElementById("saveIndicator");
+  el.style.display="flex";
+  setTimeout(()=>{el.style.display="none";},2000);
+}
+
+function toast(msg,err){
+  const t=document.getElementById("toast");
+  t.innerHTML=`<span>${err?"⚠️":"✓"}</span> ${msg}`;
+  t.style.borderColor=err?"var(--red)":"var(--green)";
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),3000);
+}
+</script>
+</body>
+</html>

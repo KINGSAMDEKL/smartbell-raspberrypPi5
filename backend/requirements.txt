@@ -1,0 +1,36 @@
+# ── Web framework ───────────────────────────────────────────────
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+jinja2==3.1.4
+python-multipart==0.0.12
+
+# ── Database (SQLite for dev, PostgreSQL for prod) ──────────────
+sqlalchemy==2.0.35
+psycopg2-binary==2.9.9          # PostgreSQL driver (prod)
+alembic==1.13.3                 # migrations
+
+# ── Config / validation ────────────────────────────────────────
+pydantic==2.9.2
+pydantic-settings==2.5.2
+python-dotenv==1.0.1
+
+# ── Security / auth ─────────────────────────────────────────────
+bcrypt==4.2.0
+PyJWT==2.9.0
+
+# ── Agent / LLM ─────────────────────────────────────────────────
+httpx==0.27.2                   # talks to the OpenAI-compatible LLM endpoint (llama.cpp via the router)
+
+# ── Scheduler (deterministic bell) ──────────────────────────────
+APScheduler==3.10.4
+
+# ── Hardware bus (MQTT to ESP32 bell) ───────────────────────────
+paho-mqtt==2.1.0
+
+# ── System health (admin panel) ────────────────────────────────
+psutil==6.0.0
+
+# ── Testing (deterministic, no live LLM) ────────────────────────
+pytest==8.3.3                   # test runner
+pytest-asyncio==0.24.0          # async test support (asyncio_mode=auto)
+hypothesis==6.112.1             # property-based testing

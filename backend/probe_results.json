@@ -1,0 +1,380 @@
+[
+  {
+    "text": "What is the timetable for Form 2C today?",
+    "expected": "lookup_timetable",
+    "cat": "query",
+    "got": "lookup_timetable",
+    "args": {
+      "who": "Form 2C",
+      "day": "today"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 266.49149918556213
+  },
+  {
+    "text": "Show me Form 1A schedule for Wednesday",
+    "expected": "lookup_timetable",
+    "cat": "query",
+    "got": "lookup_timetable",
+    "args": {
+      "who": "Form 1A",
+      "day": "wed"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 19.68825387954712
+  },
+  {
+    "text": "Give me the full week timetable for Form 3B",
+    "expected": "lookup_timetable",
+    "cat": "query",
+    "got": "lookup_timetable",
+    "args": {
+      "who": "Form 3B",
+      "week": "this"
+    },
+    "args_ok": false,
+    "content": "",
+    "secs": 15.30937647819519
+  },
+  {
+    "text": "Who teaches Physics?",
+    "expected": "lookup_subject",
+    "cat": "query",
+    "got": "lookup_subject",
+    "args": {
+      "subject": "Physics"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 8.277704238891602
+  },
+  {
+    "text": "What is Dr Grace's email?",
+    "expected": "lookup_person",
+    "cat": "query",
+    "got": "lookup_person",
+    "args": {
+      "name": "Dr Grace"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 9.253925800323486
+  },
+  {
+    "text": "What period is it right now?",
+    "expected": "school_status",
+    "cat": "query",
+    "got": "school_status",
+    "args": {},
+    "args_ok": null,
+    "content": "",
+    "secs": 7.4094836711883545
+  },
+  {
+    "text": "When is break time?",
+    "expected": "bell_schedule",
+    "cat": "query",
+    "got": "bell_schedule",
+    "args": {
+      "day": "today"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 8.166405200958252
+  },
+  {
+    "text": "List all the teachers",
+    "expected": "list_staff",
+    "cat": "query",
+    "got": "list_staff",
+    "args": {
+      "role_filter": "all"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 7.386936902999878
+  },
+  {
+    "text": "What classes does the school have?",
+    "expected": "search_info",
+    "cat": "query",
+    "got": "search_info",
+    "args": {
+      "query": "classes"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 7.586299657821655
+  },
+  {
+    "text": "Which teachers are free during period 4?",
+    "expected": "check_availability",
+    "cat": "query",
+    "got": "check_availability",
+    "args": {
+      "period": 4
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 7.192788124084473
+  },
+  {
+    "text": "Is there Mathematics for Form 1A on Monday?",
+    "expected": "lookup_timetable",
+    "cat": "query",
+    "got": "lookup_timetable",
+    "args": {
+      "who": "Form 1A",
+      "day": "mon",
+      "subject": "Mathematics"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 12.002762794494629
+  },
+  {
+    "text": "What is in period 3 for Form 2C today?",
+    "expected": "lookup_timetable",
+    "cat": "query",
+    "got": "lookup_timetable",
+    "args": {
+      "who": "Form 2C",
+      "day": "today",
+      "period": 3
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 14.60026240348816
+  },
+  {
+    "text": "What does Form 3B have next week on Tuesday?",
+    "expected": "lookup_timetable",
+    "cat": "query",
+    "got": "lookup_timetable",
+    "args": {
+      "who": "Form 3B",
+      "day": "tue",
+      "week": "next"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 14.944750308990479
+  },
+  {
+    "text": "Show the Form 1A timetable for 2026-06-22",
+    "expected": "lookup_timetable",
+    "cat": "query",
+    "got": "lookup_timetable",
+    "args": {
+      "who": "Form 1A",
+      "day": "tue",
+      "date": "2026-06-22"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 20.486879348754883
+  },
+  {
+    "text": "When is break next week?",
+    "expected": "bell_schedule",
+    "cat": "query",
+    "got": "bell_schedule",
+    "args": {
+      "week": "next"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 8.714143753051758
+  },
+  {
+    "text": "What changed this week?",
+    "expected": "list_changes",
+    "cat": "query",
+    "got": "list_changes",
+    "args": {
+      "week": "this"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 8.714534044265747
+  },
+  {
+    "text": "Are there any changes for Form 2C next week?",
+    "expected": "list_changes",
+    "cat": "query",
+    "got": "list_changes",
+    "args": {
+      "week": "next",
+      "class_name": "Form 2C"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 12.239700317382812
+  },
+  {
+    "text": "What subjects does Form 1A take?",
+    "expected": "search_info",
+    "cat": "query",
+    "got": "lookup_subject",
+    "args": {
+      "subject": "Form 1A"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 9.463368654251099
+  },
+  {
+    "text": "Who teaches Mathematics in Form 3A?",
+    "expected": "lookup_subject",
+    "cat": "query",
+    "got": "lookup_subject",
+    "args": {
+      "subject": "Mathematics",
+      "class_name": "Form 3A"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 13.39769721031189
+  },
+  {
+    "text": "Postpone period 3 in Form 2C by 10 minutes",
+    "expected": "modify_period",
+    "cat": "write",
+    "got": "modify_period",
+    "args": {
+      "action": "postpone",
+      "class_name": "Form 2C",
+      "period": 3,
+      "minutes": 10
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 18.123594045639038
+  },
+  {
+    "text": "Cancel period 5 for Form 1B today",
+    "expected": "modify_period",
+    "cat": "write",
+    "got": "modify_period",
+    "args": {
+      "action": "cancel",
+      "class_name": "Form 1B",
+      "period": 5,
+      "day": "today"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 14.553423166275024
+  },
+  {
+    "text": "Swap period 2 and period 4 for Form 3A",
+    "expected": "modify_period",
+    "cat": "write",
+    "got": "modify_period",
+    "args": {
+      "action": "swap",
+      "class_name": "Form 3A",
+      "period": 2,
+      "swap_with": 4
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 17.222395658493042
+  },
+  {
+    "text": "Tell Form 2C I am running 5 minutes late",
+    "expected": "notify_class",
+    "cat": "write",
+    "got": "notify_class",
+    "args": {
+      "class_name": "Form 2C",
+      "message": "Running late for 5 minutes",
+      "type": "late"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 17.498915910720825
+  },
+  {
+    "text": "Ring the bell now",
+    "expected": "ring_bell",
+    "cat": "write",
+    "got": "ring_bell",
+    "args": {
+      "pattern": "SINGLE"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 9.052530765533447
+  },
+  {
+    "text": "I need a substitute for my period 3 today",
+    "expected": "manage_request",
+    "cat": "write",
+    "got": "modify_period",
+    "args": {
+      "action": "cancel",
+      "class_name": "me",
+      "period": 3
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 25.79388403892517
+  },
+  {
+    "text": "Assign Mr Mussa to teach Chemistry in Form 2B",
+    "expected": "assign_teacher",
+    "cat": "write",
+    "got": "assign_teacher",
+    "args": {
+      "teacher_name": "Mr Mussa",
+      "subject": "Chemistry",
+      "class_name": "Form 2B"
+    },
+    "args_ok": null,
+    "content": "",
+    "secs": 16.95393705368042
+  },
+  {
+    "text": "Shorten the short break to 10 minutes",
+    "expected": "school_event",
+    "cat": "write",
+    "got": "school_event",
+    "args": {
+      "event_type": "modify_bell",
+      "class_name": "Short Break",
+      "minutes": 10
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 13.285666942596436
+  },
+  {
+    "text": "Cancel assembly today",
+    "expected": "school_event",
+    "cat": "write",
+    "got": "school_event",
+    "args": {
+      "event_type": "cancel_assembly",
+      "date": "2026-06-10"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 15.032825231552124
+  },
+  {
+    "text": "Declare tomorrow a holiday",
+    "expected": "school_event",
+    "cat": "write",
+    "got": "school_event",
+    "args": {
+      "event_type": "holiday",
+      "week": "this"
+    },
+    "args_ok": true,
+    "content": "",
+    "secs": 11.30709719657898
+  }
+]

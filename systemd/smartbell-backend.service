@@ -1,0 +1,18 @@
+[Unit]
+Description=SmartBell backend (FastAPI + agent + bell scheduler)
+After=network-online.target smartbell-llm-router.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/smartbell-pi/backend
+# Point the agent at the local LLM router (keyless, NO /v1); the router adds the key.
+Environment=OLLAMA_BASE_URL=http://localhost:4000
+Environment=LLM_MODEL=auto
+ExecStart=/home/pi/smartbell-pi/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

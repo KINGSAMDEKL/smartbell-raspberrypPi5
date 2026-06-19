@@ -1,0 +1,19 @@
+{
+  "name": "smartbell-kiosk-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend test scaffolding for SmartBell kiosk pure functions (statusColorClass, RING_PATTERNS, selectRingPattern). Property tests use fast-check; DOM example tests run under jsdom via Vitest.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest --run"
+  },
+  "devDependencies": {
+    "fast-check": "^3.23.1",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "@esbuild/linux-x64": "^0.28.0",
+    "esbuild": "^0.28.0"
+  }
+}

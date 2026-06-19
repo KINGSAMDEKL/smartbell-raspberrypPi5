@@ -1,0 +1,20 @@
+[Unit]
+Description=SmartBell I2S bell player (MAX98357A)
+After=network-online.target smartbell-backend.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/smartbell-pi
+Environment=PYTHONPATH=/home/pi/smartbell-pi/src
+Environment=BELL_BASE_URL=http://localhost:8000
+Environment=BELL_SOUNDS_DIR=/home/pi/smartbell-pi/assets/sounds
+Environment=BELL_MODE=auto
+ExecStart=/home/pi/smartbell-pi/.venv/bin/python -m bell_player
+Restart=always
+RestartSec=5
+SupplementaryGroups=audio
+
+[Install]
+WantedBy=multi-user.target

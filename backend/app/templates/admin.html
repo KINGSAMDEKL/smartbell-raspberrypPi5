@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Admin Panel · {{ app_name }}</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/theme.css"/>
+<script src="/static/theme.js"></script>
+<script src="/static/session_guard.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}
+#app{display:flex;height:100vh;height:100dvh;overflow:hidden}
+
+/* ── Sidebar ── */
+#sidebar{width:250px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;
+  position:fixed;top:0;left:0;height:100vh;height:100dvh;z-index:40;transform:translateX(-100%);transition:transform .25s ease}
+#sidebar.open{transform:translateX(0)}
+.sb-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:35;display:none}
+.sb-overlay.show{display:block}
+.sb-header{padding:18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.sb-logo{width:34px;height:34px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-title{font-weight:700;font-size:15px}
+.sb-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:2px 8px;border-radius:8px;cursor:pointer;color:var(--text-2);font-size:13px;font-weight:500;transition:all .12s}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-section{padding:12px 16px 4px;font-size:10px;font-weight:600;color:var(--muted-2);text-transform:uppercase;letter-spacing:.7px;margin-top:8px}
+.nav-back{margin-top:auto;padding:12px;border-top:1px solid var(--border)}
+.nav-back a{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;padding:8px 12px;border-radius:8px;transition:all .12s}
+.nav-back a:hover{background:var(--accent-soft)}
+
+/* ── Main ── */
+#main{flex:1;overflow-y:auto;display:flex;flex-direction:column;background:var(--bg);height:100vh;height:100dvh}
+.topbar{padding:16px 32px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:sticky;top:0;z-index:10;gap:12px}
+.topbar-hamburger{cursor:pointer;color:var(--muted);padding:6px;border-radius:6px;display:flex;align-items:center}
+.topbar-hamburger:hover{background:var(--surface-2);color:var(--text)}
+.topbar-title{font-size:17px;font-weight:700}
+.topbar-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.content{padding:28px 32px;flex:1}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:1023px){.grid-2{grid-template-columns:1fr}}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px}
+.card-header{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--border)}
+.card-icon{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0}
+.card-text h3{font-size:14px;font-weight:600;margin:0}
+.card-text p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.card-body{padding:0}
+.card-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+
+/* ── Setting rows ── */
+.s-row{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--border);gap:14px}
+.s-row:last-child{border-bottom:none}
+.s-row:hover{background:var(--surface-2)}
+.s-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.s-icon{width:34px;height:34px;border-radius:9px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+.s-info{flex:1;min-width:0}
+.s-label{font-size:13px;font-weight:500;color:var(--text)}
+.s-desc{font-size:11px;color:var(--muted);margin-top:2px}
+.s-right{flex-shrink:0;display:flex;align-items:center;gap:8px}
+
+/* ── Form inputs ── */
+.s-input{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px 14px;color:var(--text);font-size:13px;font-family:inherit;outline:none;width:280px;transition:border-color .15s}
+.s-input:focus{border-color:var(--accent)}
+.s-input-sm{width:120px}
+.s-select{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:12px;font-family:inherit;outline:none;cursor:pointer}
+.s-select:focus{border-color:var(--accent)}
+
+/* ── Toggle ── */
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-track{position:absolute;cursor:pointer;inset:0;background:var(--surface-3);border:1px solid var(--border);border-radius:24px;transition:all .2s}
+.toggle-track::before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;left:2px;bottom:2px;transition:all .2s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.toggle input:checked + .toggle-track{background:var(--accent);border-color:var(--accent)}
+.toggle input:checked + .toggle-track::before{transform:translateX(20px)}
+
+/* ── Stats grid ── */
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.stat-val{font-size:28px;font-weight:700;letter-spacing:-.5px}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px}
+.progress-bar{height:6px;background:var(--surface-3);border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;transition:width .4s}
+
+/* ── Tables ── */
+.tbl-wrap{overflow-x:auto;border-radius:0 0 14px 14px;-webkit-overflow-scrolling:touch}
+table.tbl{width:100%;border-collapse:collapse;min-width:600px}
+.tbl th{text-align:left;padding:12px 18px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+.tbl td{padding:13px 18px;border-bottom:1px solid var(--border);font-size:13px}
+.tbl tr:hover td{background:var(--surface-2)}
+.tbl tr:last-child td{border-bottom:none}
+
+/* ── Badge ── */
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;text-transform:uppercase}
+.badge-green{background:rgba(34,197,94,.12);color:#22c55e}
+.badge-red{background:rgba(239,68,68,.12);color:#ef4444}
+.badge-blue{background:rgba(59,130,246,.12);color:var(--accent)}
+.badge-yellow{background:rgba(245,158,11,.12);color:#f59e0b}
+.badge-purple{background:rgba(168,85,247,.12);color:#a855f7}
+.badge-gray{background:var(--surface-3);color:var(--muted)}
+
+/* ── Buttons ── */
+.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.btn-ghost{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-2);font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .12s}
+.btn-ghost:hover{background:var(--surface-2);border-color:var(--text-2)}
+.btn-danger{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:6px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:11px;font-weight:500;cursor:pointer;font-family:inherit}
+.btn-danger:hover{background:rgba(239,68,68,.08)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+
+/* ── Search ── */
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;flex:1;max-width:280px;transition:border-color .15s}
+.search-box:focus-within{border-color:var(--accent)}
+.search-box input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:12px;font-family:inherit}
+.search-box input::placeholder{color:var(--muted)}
+.search-box i{color:var(--muted);flex-shrink:0}
+
+/* ── Forms ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 22px}
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.form-field input,.form-field select{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-family:inherit;outline:none}
+.form-field input:focus,.form-field select:focus{border-color:var(--accent)}
+
+/* ── Panels ── */
+.panel{display:none}
+.panel.active{display:block}
+
+/* ── Modal (OpenWebUI-style) ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:420px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;animation:modalIn .2s ease}
+@keyframes modalIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.modal-header-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.modal-header-icon.warn{background:rgba(245,158,11,.12);color:#f59e0b}
+.modal-header-icon.danger{background:rgba(239,68,68,.12);color:#ef4444}
+.modal-header-icon.info{background:var(--accent-soft);color:var(--accent)}
+.modal-title{font-size:15px;font-weight:700}
+.modal-desc{font-size:12px;color:var(--muted);margin-top:2px}
+.modal-body{padding:20px 24px}
+.modal-body p{font-size:13px;color:var(--text-2);line-height:1.6;margin:0 0 14px}
+.modal-body .pw-field{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px}
+.modal-body .pw-field input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:13px;font-family:inherit}
+.modal-body .pw-field i{color:var(--muted)}
+.modal-footer{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.modal-btn{padding:9px 18px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .12s}
+.modal-btn-cancel{background:var(--surface-2);color:var(--text-2)}
+.modal-btn-cancel:hover{background:var(--surface-3)}
+.modal-btn-confirm{background:var(--accent);color:#fff}
+.modal-btn-confirm:hover{background:var(--accent-hover)}
+.modal-btn-danger{background:var(--red);color:#fff}
+.modal-btn-danger:hover{opacity:.9}
+
+/* ── Toast (OpenWebUI-style) ── */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;min-width:300px;box-shadow:0 8px 24px rgba(0,0,0,.15);animation:toastIn .25s ease;font-size:13px;font-weight:500}
+.toast-item.success{border-left:3px solid #22c55e}
+.toast-item.error{border-left:3px solid #ef4444}
+.toast-item.warning{border-left:3px solid #f59e0b}
+.toast-item.info{border-left:3px solid var(--accent)}
+.toast-icon{width:20px;height:20px;flex-shrink:0}
+.toast-icon.success{color:#22c55e}
+.toast-icon.error{color:#ef4444}
+.toast-icon.warning{color:#f59e0b}
+.toast-icon.info{color:var(--accent)}
+.toast-msg{flex:1}
+.toast-close{cursor:pointer;color:var(--muted);padding:2px}
+.toast-close:hover{color:var(--text)}
+@keyframes toastIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── Responsive ── */
+@media(min-width:1024px){
+  #sidebar{position:relative;height:auto;transform:translateX(0);transition:margin-left .25s ease;margin-left:-250px}
+  #sidebar.desktop-shown{margin-left:0}
+  #sidebar.desktop-hidden{margin-left:-250px}
+  .sb-overlay{display:none !important}
+  .topbar-hamburger{display:flex}
+}
+@media(max-width:1023px){
+  .content{padding:16px 14px}
+  .form-grid{grid-template-columns:1fr}
+  .grid-4{grid-template-columns:1fr 1fr}
+  .grid-2{grid-template-columns:1fr}
+  .s-input{width:100%;max-width:180px}
+  .s-select{max-width:180px}
+  .card-header{padding:14px 16px}
+  .s-row{padding:12px 16px}
+  .search-box{max-width:100%}
+}
+@media(max-width:600px){
+  .grid-4{grid-template-columns:1fr}
+  .stat-card{padding:14px}
+  .stat-val{font-size:22px}
+  .s-row{flex-direction:column;align-items:flex-start;gap:10px}
+  .s-right{align-self:stretch}
+  .s-input{width:100%;max-width:100%}
+  .s-select{width:100%;max-width:100%}
+  .btn-row{flex-direction:column}
+  .form-grid{padding:14px 16px}
+  .topbar{padding:12px 14px}
+  .content{padding:12px 10px}
+}
+@media(min-width:1400px){.grid-4{grid-template-columns:repeat(4,1fr)}.content{padding:32px 40px}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
+<aside id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo"><i data-lucide="shield" style="width:18px;height:18px;color:#fff"></i></div>
+    <div><div class="sb-title">Admin Panel</div><div class="sb-sub">{{ school_name }}</div></div>
+  </div>
+  <div class="nav-section">Overview</div>
+  <div class="nav-item active" data-panel="dashboard"><i data-lucide="layout-dashboard" style="width:15px;height:15px"></i> Dashboard</div>
+  <div class="nav-section">Management</div>
+  <div class="nav-item" data-panel="users"><i data-lucide="users" style="width:15px;height:15px"></i> Users</div>
+  <div class="nav-item" data-panel="timetable"><i data-lucide="calendar" style="width:15px;height:15px"></i> Timetable</div>
+  <div class="nav-item" data-panel="overrides"><i data-lucide="git-branch" style="width:15px;height:15px"></i> Overrides</div>
+  <div class="nav-item" data-panel="assignments"><i data-lucide="clipboard-list" style="width:15px;height:15px"></i> Assignments</div>
+  <div class="nav-section">Connections</div>
+  <div class="nav-item" data-panel="connections"><i data-lucide="plug" style="width:15px;height:15px"></i> Connections</div>
+  <div class="nav-item" data-panel="services"><i data-lucide="cog" style="width:15px;height:15px"></i> Services</div>
+  <div class="nav-item" data-panel="school-settings"><i data-lucide="school" style="width:15px;height:15px"></i> School Config</div>
+  <div class="nav-section">Hardware</div>
+  <div class="nav-item" data-panel="devices"><i data-lucide="hard-drive" style="width:15px;height:15px"></i> Devices</div>
+  <div class="nav-item" data-panel="bell"><i data-lucide="bell-ring" style="width:15px;height:15px"></i> Bell Schedule</div>
+  <div class="nav-section">Logs</div>
+  <div class="nav-item" data-panel="logs"><i data-lucide="scroll-text" style="width:15px;height:15px"></i> Audit Logs</div>
+  <div class="nav-section">Info</div>
+  <div class="nav-item" data-panel="about"><i data-lucide="info" style="width:15px;height:15px"></i> About</div>
+  <div class="nav-back"><a href="/"><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Back to Chat</a></div>
+</aside>
+
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-hamburger" onclick="toggleSidebar()"><i data-lucide="menu" style="width:20px;height:20px"></i></div>
+    <div><div class="topbar-title" id="panelTitle">Dashboard</div><div class="topbar-sub" id="panelSub">System overview and health</div></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="clock" style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums"></span>
+    </div>
+  </div>
+  <div class="content">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div class="panel active" id="panel-dashboard">
+  <div class="grid-4" id="statsGrid"></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-icon"><i data-lucide="activity" style="width:16px;height:16px"></i></div><div class="card-text"><h3>System Resources</h3><p>Real-time CPU, RAM, disk</p></div></div>
+      <div class="card-body" style="padding:20px 22px">
+        <canvas id="resourceChart" height="180"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-icon"><i data-lucide="server" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Services</h3><p>Backend service status</p></div></div>
+      <div class="card-body" id="servicesInfo" style="padding:20px 22px"></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-icon"><i data-lucide="hard-drive" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Devices</h3><p>Real-time device status</p></div></div>
+      <div class="card-body" id="dashDevices" style="padding:20px 22px"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-icon"><i data-lucide="git-branch" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Today's Changes</h3><p>Active schedule overrides</p></div></div>
+      <div class="card-body" id="dashOverrides" style="padding:20px 22px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CONNECTIONS (OpenWebUI-style) ═══ -->
+<div class="panel" id="panel-connections">
+  <div class="grid-2">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="brain" style="width:16px;height:16px"></i></div><div class="card-text"><h3>LLM Engine</h3><p>Language model and inference settings</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="globe" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">API Base URL</div><div class="s-desc">llama.cpp server address</div></div></div><div class="s-right"><input class="s-input" id="cfg-OLLAMA_BASE_URL"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="cpu" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Active Model</div><div class="s-desc">Select from available GGUF models</div></div></div><div class="s-right"><select class="s-select" id="cfg-LLM_MODEL" style="width:220px"></select></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="thermometer" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Temperature</div><div class="s-desc">0 = deterministic, 1 = creative</div></div></div><div class="s-right"><input class="s-input s-input-sm" type="number" step="0.1" min="0" max="2" id="cfg-LLM_TEMPERATURE"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="maximize" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Context Size</div><div class="s-desc">Max tokens (4096, 8192, 16384)</div></div></div><div class="s-right"><select class="s-select" id="cfg-CTX_SIZE"><option value="4096">4096</option><option value="8192" selected>8192</option><option value="16384">16384</option><option value="32768">32768</option></select></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="repeat" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Max Iterations</div><div class="s-desc">Tool-call loop cap</div></div></div><div class="s-right"><input class="s-input s-input-sm" type="number" min="1" max="20" id="cfg-LLM_MAX_TOOL_ITERATIONS"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="hourglass" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Timeout (sec)</div><div class="s-desc">Max wait for response</div></div></div><div class="s-right"><input class="s-input s-input-sm" type="number" min="10" max="600" id="cfg-LLM_REQUEST_TIMEOUT"/></div></div>
+    </div>
+    <div class="card-footer"><button class="btn-primary" onclick="saveConnectionSettings()"><i data-lucide="save" style="width:14px;height:14px"></i> Save & Apply</button></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="radio-tower" style="width:16px;height:16px"></i></div><div class="card-text"><h3>MQTT Broker</h3><p>Hardware communication bus</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="power" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Enable MQTT</div><div class="s-desc">Connect to broker for bell</div></div></div><div class="s-right"><label class="toggle"><input type="checkbox" id="cfg-MQTT_ENABLED"><span class="toggle-track"></span></label></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="globe" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Host</div><div class="s-desc">Broker hostname</div></div></div><div class="s-right"><input class="s-input" id="cfg-MQTT_HOST"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="hash" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Port</div><div class="s-desc">Default 1883</div></div></div><div class="s-right"><input class="s-input s-input-sm" type="number" id="cfg-MQTT_PORT"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="user" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Username</div><div class="s-desc">Optional</div></div></div><div class="s-right"><input class="s-input" id="cfg-MQTT_USERNAME" placeholder="Optional"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="lock" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Password</div><div class="s-desc">Optional</div></div></div><div class="s-right"><input class="s-input" type="password" id="cfg-MQTT_PASSWORD" placeholder="Optional"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="tag" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Topic Prefix</div><div class="s-desc">MQTT namespace</div></div></div><div class="s-right"><input class="s-input" id="cfg-MQTT_TOPIC_PREFIX"/></div></div>
+    </div>
+    <div class="card-footer"><button class="btn-primary" onclick="saveMQTTSettings()"><i data-lucide="save" style="width:14px;height:14px"></i> Save</button></div>
+  </div>
+  </div>
+</div>
+
+<!-- ═══ SERVICES ═══ -->
+<div class="panel" id="panel-services">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="cog" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Service Management</h3><p>Enable, disable, and restart system services</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="server" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Backend Server</div><div class="s-desc">FastAPI application (always running)</div></div></div><div class="s-right"><span class="badge badge-green">Running</span></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="database" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Database</div><div class="s-desc">SQLite (auto-connected)</div></div></div><div class="s-right"><span class="badge badge-green">Connected</span></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="brain" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">LLM Server</div><div class="s-desc" id="svcLlmDesc">llama.cpp on port 11434</div></div></div><div class="s-right"><label class="toggle"><input type="checkbox" id="svcLlmEnabled" checked><span class="toggle-track"></span></label><button class="btn-ghost" style="margin-left:6px" onclick="confirmAction('Restart LLM server?','restartLLM')"><i data-lucide="refresh-cw" style="width:12px;height:12px"></i></button></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="radio-tower" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">MQTT Broker</div><div class="s-desc">Bell hardware communication</div></div></div><div class="s-right"><label class="toggle"><input type="checkbox" id="svcMqttEnabled" onchange="toggleMQTT(this.checked)"><span class="toggle-track"></span></label></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="bell-ring" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Bell Scheduler</div><div class="s-desc">APScheduler (deterministic bell ringing)</div></div></div><div class="s-right"><label class="toggle"><input type="checkbox" id="svcSchedEnabled" onchange="toggleScheduler(this.checked)"><span class="toggle-track"></span></label></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="activity" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Service Status</h3><p>Current state of all services</p></div></div>
+    <div class="card-body" id="svcStatusList" style="padding:16px 22px"></div>
+  </div>
+</div>
+
+<!-- ═══ SCHOOL CONFIG ═══ -->
+<div class="panel" id="panel-school-settings">
+  <div class="grid-2">
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="school" style="width:16px;height:16px"></i></div><div class="card-text"><h3>School Identity</h3><p>Branding and naming</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="building" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">School Name</div><div class="s-desc">Displayed across the system</div></div></div><div class="s-right"><input class="s-input" id="cfg-SCHOOL_NAME"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="bell-ring" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">App Name</div><div class="s-desc">System title</div></div></div><div class="s-right"><input class="s-input" id="cfg-APP_NAME"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="bot" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Assistant Name</div><div class="s-desc">How the AI introduces itself</div></div></div><div class="s-right"><input class="s-input" id="cfg-ASSISTANT_NAME"/></div></div>
+    </div>
+    <div class="card-footer"><button class="btn-primary" onclick="saveSchoolIdentity()"><i data-lucide="save" style="width:14px;height:14px"></i> Save</button></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon"><i data-lucide="clock" style="width:16px;height:16px"></i></div><div class="card-text"><h3>Schedule Parameters</h3><p>Timing and bell configuration</p></div></div>
+    <div class="card-body">
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="sunrise" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">School Start</div><div class="s-desc">First bell (HH:MM)</div></div></div><div class="s-right"><input class="s-input s-input-sm" type="time" id="cfg-SCHOOL_START"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="sunset" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">School End</div><div class="s-desc">Last bell (HH:MM)</div></div></div><div class="s-right"><input class="s-input s-input-sm" type="time" id="cfg-SCHOOL_END"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="timer" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Period (min)</div><div class="s-desc">Length of each period</div></div></div><div class="s-right"><input class="s-input s-input-sm" type="number" min="20" max="90" id="cfg-PERIOD_MINUTES"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="globe" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Timezone</div><div class="s-desc">Server timezone</div></div></div><div class="s-right"><input class="s-input" id="cfg-TIMEZONE"/></div></div>
+      <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="shield" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Session (min)</div><div class="s-desc">Auto-logout timeout</div></div></div><div class="s-right"><input class="s-input s-input-sm" type="number" min="5" max="1440" id="cfg-SESSION_MINUTES"/></div></div>
+    </div>
+    <div class="card-footer"><button class="btn-primary" onclick="saveScheduleSettings()"><i data-lucide="save" style="width:14px;height:14px"></i> Save</button><button class="btn-ghost" onclick="recalculateBellSchedule()" style="margin-left:8px"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i> Recalculate Bell Schedule</button></div>
+  </div>
+  </div>
+</div>
+
+<!-- ═══ USERS ═══ -->
+<div class="panel" id="panel-users">
+  <div class="btn-row">
+    <div class="search-box"><i data-lucide="search" style="width:14px;height:14px"></i><input type="text" id="userSearch" placeholder="Search users..." oninput="filterUsers()"/></div>
+    <button class="btn-primary" onclick="showUserForm()"><i data-lucide="user-plus" style="width:14px;height:14px"></i> Add User</button>
+  </div>
+  <div id="userFormArea" style="display:none">
+    <div class="card"><div class="card-header"><div class="card-icon"><i data-lucide="user-plus" style="width:16px;height:16px"></i></div><div class="card-text"><h3>New User</h3><p>Create a new account. Teachers are auto-assigned to classes (max 24 periods/week per Tanzania rules).</p></div></div>
+      <div class="form-grid">
+        <div class="form-field"><label>Username</label><input id="uUsername"/></div>
+        <div class="form-field"><label>Email</label><input id="uEmail"/></div>
+        <div class="form-field"><label>Full Name</label><input id="uFullName"/></div>
+        <div class="form-field"><label>Title</label><select id="uTitle"><option value="">None</option><option>Mr</option><option>Mrs</option><option>Ms</option><option>Dr</option><option>Prof</option></select></div>
+        <div class="form-field"><label>Role</label><select id="uRole" onchange="toggleSubjectField()"><option value="TEACHER">Teacher</option><option value="CLASS_TEACHER">Class Teacher</option><option value="ACADEMIC_MASTER">Academic Master</option><option value="HEAD_MASTER">Head Master</option><option value="SYSTEM_ADMIN">System Admin</option></select></div>
+        <div class="form-field"><label>Phone</label><input id="uPhone" placeholder="Optional"/></div>
+        <div class="form-field" id="subjectFieldWrap" style="grid-column:1/-1">
+          <label>Subjects (teacher will be auto-assigned to classes needing these)</label>
+          <div id="subjectCheckboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;padding:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px"></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">Max 24 periods/week • Tanzania MOEST guidelines • Select 1-3 subjects</div>
+        </div>
+      </div>
+      <div class="card-footer"><button class="btn-ghost" onclick="hideUserForm()">Cancel</button><button class="btn-primary" onclick="createUser()"><i data-lucide="check" style="width:14px;height:14px"></i> Create</button></div>
+    </div>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl" id="usersTable"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Workload</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
+<!-- ═══ TIMETABLE ═══ -->
+<div class="panel" id="panel-timetable">
+  <div class="btn-row">
+    <div class="search-box"><i data-lucide="search" style="width:14px;height:14px"></i><input type="text" id="ttSearch" placeholder="Search timetable..." oninput="filterTable('timetableTable','ttSearch')"/></div>
+    <select class="s-select" id="ttClassFilter" onchange="loadTimetable()"><option value="">All Classes</option></select>
+    <select class="s-select" id="ttDayFilter" onchange="loadTimetable()"><option value="">All Days</option><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option></select>
+    <button class="btn-primary" onclick="showTTForm()" style="margin-left:auto"><i data-lucide="plus" style="width:14px;height:14px"></i> Add</button>
+    <button class="btn-danger" onclick="confirmAction('Reset entire base timetable?','resetBaseTimetable')"><i data-lucide="rotate-ccw" style="width:12px;height:12px"></i> Reset</button>
+  </div>
+  <div id="ttFormArea" style="display:none">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><div class="card-icon"><i data-lucide="plus" style="width:16px;height:16px"></i></div><div class="card-text"><h3 id="ttFormTitle">Add Timetable Entry</h3><p>Assign a subject and teacher to a class period</p></div></div>
+      <div class="form-grid">
+        <div class="form-field"><label>Class</label><select id="ttClass"></select></div>
+        <div class="form-field"><label>Day</label><select id="ttDay"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option></select></div>
+        <div class="form-field"><label>Period (1-9)</label><input type="number" id="ttPeriod" min="1" max="9"/></div>
+        <div class="form-field"><label>Subject</label><select id="ttSubject"></select></div>
+        <div class="form-field"><label>Teacher</label><select id="ttTeacher"></select></div>
+      </div>
+      <div class="card-footer"><button class="btn-ghost" onclick="hideTTForm()">Cancel</button><button class="btn-primary" id="ttSaveBtn" onclick="saveTTEntry()"><i data-lucide="check" style="width:14px;height:14px"></i> Save</button></div>
+    </div>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl" id="timetableTable"><thead><tr><th>Class</th><th>Day</th><th>Period</th><th>Subject</th><th>Teacher</th><th></th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
+<!-- ═══ OVERRIDES ═══ -->
+<div class="panel" id="panel-overrides">
+  <div class="btn-row"><div class="search-box"><i data-lucide="search" style="width:14px;height:14px"></i><input type="text" id="overrideSearch" placeholder="Search overrides..." oninput="filterTable('overridesTable','overrideSearch')"/></div><button class="btn-danger" onclick="confirmAction('Cancel ALL active overrides for today?','cancelAllOverrides')"><i data-lucide="x-circle" style="width:12px;height:12px"></i> Cancel All Today</button></div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl" id="overridesTable"><thead><tr><th>Type</th><th>Class</th><th>Period</th><th>Status</th><th>By</th><th>Date</th><th></th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
+<!-- ═══ ASSIGNMENTS ═══ -->
+<div class="panel" id="panel-assignments">
+  <div class="btn-row"><div class="search-box"><i data-lucide="search" style="width:14px;height:14px"></i><input type="text" id="assignSearch" placeholder="Search assignments..." oninput="filterTable('assignmentsTable','assignSearch')"/></div></div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl" id="assignmentsTable"><thead><tr><th>Teacher</th><th>Subject</th><th>Class</th><th></th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
+<!-- ═══ DEVICES ═══ -->
+<div class="panel" id="panel-devices">
+  <div class="btn-row"><button class="btn-primary" onclick="addDevicePrompt()"><i data-lucide="plus" style="width:14px;height:14px"></i> Add Device</button></div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl" id="devicesTable"><thead><tr><th>Name</th><th>Type</th><th>UID</th><th>Class</th><th>Status</th><th>Last Seen</th><th></th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
+<!-- ═══ BELL ═══ -->
+<div class="panel" id="panel-bell">
+  <div class="card"><div class="tbl-wrap"><table class="tbl" id="bellTable"><thead><tr><th>#</th><th>Label</th><th>Type</th><th>Start</th><th>End</th><th>Pattern</th><th>Rings</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
+<!-- ═══ LOGS ═══ -->
+<div class="panel" id="panel-logs">
+  <div class="btn-row"><div class="search-box"><i data-lucide="search" style="width:14px;height:14px"></i><input type="text" id="logSearch" placeholder="Search logs..." oninput="filterTable('logsTable','logSearch')"/></div></div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl" id="logsTable"><thead><tr><th>Time</th><th>User</th><th>Command</th><th>Tool</th><th>Result</th><th>Reason</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
+<!-- ═══ ABOUT ═══ -->
+<div class="panel" id="panel-about">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-icon"><i data-lucide="bell-ring" style="width:16px;height:16px"></i></div><div class="card-text"><h3>SmartBell System</h3><p>LLM-Integrated Schedule Management</p></div></div>
+      <div class="card-body">
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="tag" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Version</div><div class="s-desc">1.0.0</div></div></div><span class="badge badge-green">Stable</span></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="code" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Backend</div><div class="s-desc">FastAPI + SQLAlchemy + llama.cpp</div></div></div></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="monitor" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Frontend</div><div class="s-desc">Vanilla JS + Jinja2 + Lucide Icons</div></div></div></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="brain" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">AI Engine</div><div class="s-desc">17 agentic tools, function-calling loop</div></div></div></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="graduation-cap" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Project</div><div class="s-desc">Final Year Project — BSc Computer Engineering, UDOM 2026</div></div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-icon"><i data-lucide="school" style="width:16px;height:16px"></i></div><div class="card-text"><h3 id="aboutSchool">Kingsam Secondary School</h3><p>School information</p></div></div>
+      <div class="card-body">
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="map-pin" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Location</div><div class="s-desc">Dodoma, Tanzania</div></div></div></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="layers" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Structure</div><div class="s-desc">Forms 1-4, Streams A/B/C (12 classes)</div></div></div></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="clock" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">School Hours</div><div class="s-desc" id="aboutHours">07:30 - 15:20</div></div></div></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="timer" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Periods</div><div class="s-desc">9 periods × 40 minutes per day</div></div></div></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="users" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Staff</div><div class="s-desc" id="aboutStaff">—</div></div></div></div>
+        <div class="s-row"><div class="s-left"><div class="s-icon"><i data-lucide="book-open" style="width:16px;height:16px"></i></div><div class="s-info"><div class="s-label">Subjects</div><div class="s-desc">12 subjects (9 core + 3 elective)</div></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  </div>
+</div>
+</div>
+
+<!-- ═══ CONFIRMATION MODAL ═══ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-header-icon warn" id="modalIcon"><i data-lucide="alert-triangle" style="width:20px;height:20px"></i></div>
+      <div><div class="modal-title" id="modalTitle">Confirm Action</div><div class="modal-desc" id="modalDesc">This action requires your password</div></div>
+    </div>
+    <div class="modal-body">
+      <p id="modalMessage">Are you sure you want to proceed?</p>
+      <div class="pw-field"><i data-lucide="key-round" style="width:16px;height:16px"></i><input type="password" id="modalPassword" placeholder="Enter your password to confirm"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn modal-btn-danger" id="modalConfirmBtn" onclick="executeConfirmedAction()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let pendingAction = null;
+let systemConfig = {};
+
+// ═══════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+const panelMeta={dashboard:{t:"Dashboard",s:"System overview and health"},users:{t:"User Management",s:"Add, edit, and manage accounts"},timetable:{t:"Base Timetable",s:"View and manage the weekly schedule"},overrides:{t:"Schedule Overrides",s:"Active changes and pending approvals"},assignments:{t:"Teaching Assignments",s:"Who teaches what to which class"},connections:{t:"Connections",s:"LLM and MQTT configuration"},services:{t:"Services",s:"Enable, disable, and manage system services"},"school-settings":{t:"School Configuration",s:"Identity, schedule, and security"},devices:{t:"Hardware Devices",s:"Bell controllers and displays"},bell:{t:"Bell Schedule",s:"Fixed daily bell timing"},logs:{t:"Audit Logs",s:"All commands and events"},about:{t:"About",s:"System and school information"}};
+
+document.querySelectorAll(".nav-item").forEach(el=>{
+  el.addEventListener("click",()=>{
+    const p=el.dataset.panel;
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+    el.classList.add("active");
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+    document.getElementById("panel-"+p).classList.add("active");
+    document.getElementById("panelTitle").textContent=panelMeta[p]?.t||p;
+    document.getElementById("panelSub").textContent=panelMeta[p]?.s||"";
+    loadPanel(p);
+    lucide.createIcons();
+    if(window.innerWidth<1024)toggleSidebar();
+  });
+});
+
+function loadPanel(p){
+  switch(p){
+    case"dashboard":loadDashboard();break;
+    case"users":loadUsers();break;
+    case"timetable":loadTimetable();break;
+    case"overrides":loadOverrides();break;
+    case"assignments":loadAssignments();break;
+    case"connections":loadSystemSettings();loadModels();break;
+    case"services":loadServices();break;
+    case"school-settings":loadSystemSettings();break;
+    case"devices":loadDevices();break;
+    case"bell":loadBell();break;
+    case"logs":loadLogs();break;
+    case"about":loadAbout();break;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TOAST (OpenWebUI-style)
+// ═══════════════════════════════════════════════════════════════
+function toast(msg,type="success"){
+  const icons={success:"check-circle",error:"x-circle",warning:"alert-triangle",info:"info"};
+  const container=document.getElementById("toastContainer");
+  const el=document.createElement("div");
+  el.className=`toast-item ${type}`;
+  el.innerHTML=`<i data-lucide="${icons[type]}" class="toast-icon ${type}"></i><span class="toast-msg">${esc(msg)}</span><span class="toast-close" onclick="this.parentElement.remove()"><i data-lucide="x" style="width:14px;height:14px"></i></span>`;
+  container.appendChild(el);
+  lucide.createIcons({nodes:[el]});
+  setTimeout(()=>{if(el.parentElement)el.remove();},4000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CONFIRMATION MODAL
+// ═══════════════════════════════════════════════════════════════
+function confirmAction(message,actionName){
+  pendingAction=actionName;
+  document.getElementById("modalMessage").textContent=message;
+  document.getElementById("modalPassword").value="";
+  document.getElementById("modalOverlay").classList.add("show");
+  lucide.createIcons();
+  setTimeout(()=>document.getElementById("modalPassword").focus(),100);
+}
+function closeModal(){
+  document.getElementById("modalOverlay").classList.remove("show");
+  pendingAction=null;
+}
+async function executeConfirmedAction(){
+  const pw=document.getElementById("modalPassword").value;
+  if(!pw){toast("Password is required","error");return;}
+  const r=await fetch("/api/admin/confirm-action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,action:pendingAction})});
+  if(!r.ok){const d=await r.json();toast(d.detail||"Invalid password","error");return;}
+  closeModal();
+  const a=pendingAction;
+  if(a==="resetBaseTimetable")await doResetBase();
+  else if(a==="cancelAllOverrides")await doCancelAll();
+  else if(a.startsWith("deleteUser-"))await doDeleteUser(a.split("-")[1]);
+  else if(a.startsWith("resetPw-")){const rr=await fetch(`/api/admin/users/${a.split("-")[1]}/reset-password`,{method:"POST"});if(rr.ok)toast("Password reset to default","success");else toast("Error","error");}
+  else if(a.startsWith("deleteTT-")){await fetch(`/api/admin/timetable/${a.split("-")[1]}`,{method:"DELETE"});toast("Entry deleted","success");loadTimetable();}
+  else if(a.startsWith("deleteAssign-")){await fetch(`/api/admin/assignments/${a.split("-")[1]}`,{method:"DELETE"});toast("Assignment deleted","success");loadAssignments();}
+  else if(a.startsWith("deleteDevice-")){await fetch(`/api/admin/devices/${a.split("-")[1]}`,{method:"DELETE"});toast("Device removed","success");loadDevices();}
+  else if(a.startsWith("cancelOvr-")){await fetch(`/api/admin/overrides/${a.split("-")[1]}/cancel`,{method:"POST"});toast("Override cancelled","success");loadOverrides();}
+  else if(a.startsWith("approveOvr-")){await fetch(`/api/admin/overrides/${a.split("-")[1]}/approve`,{method:"POST"});toast("Override approved","success");loadOverrides();}
+  else if(a==="restartLLM"){const ar=await fetch("/api/admin/apply-model",{method:"POST"});const ad=await ar.json();if(ad.ok)toast(ad.message,"success");else toast(ad.message||"Failed","error");setTimeout(loadDashboard,3000);}
+  else if(a==="saveLLM")await doSaveLLM();
+  else if(a==="saveMQTT")await doSaveMQTT();
+  else if(a==="saveSchoolId")await doSaveSchoolId();
+  else if(a==="saveSchedule")await doSaveSchedule();
+  else if(a==="recalcBell")await doRecalcBell();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SYSTEM SETTINGS (Connections + School Config)
+// ═══════════════════════════════════════════════════════════════
+async function loadSystemSettings(){
+  const r=await fetch("/api/admin/system-settings");
+  if(!r.ok)return;
+  systemConfig=await r.json();
+  const flat={...systemConfig.identity,...systemConfig.llm,...systemConfig.mqtt,...systemConfig.scheduler,...systemConfig.school,...systemConfig.security};
+  for(const[key,val] of Object.entries(flat)){
+    const el=document.getElementById("cfg-"+key);
+    if(!el)continue;
+    if(el.type==="checkbox")el.checked=val;
+    else if(el.tagName==="SELECT"){
+      // For select, try to match value
+      const opts=el.options;
+      for(let i=0;i<opts.length;i++){if(opts[i].value==val){el.selectedIndex=i;break;}}
+    }
+    else el.value=val;
+  }
+}
+
+async function loadModels(){
+  const r=await fetch("/api/admin/models");if(!r.ok)return;
+  const d=await r.json();
+  const sel=document.getElementById("cfg-LLM_MODEL");
+  if(!sel)return;
+  sel.innerHTML=d.models.map(m=>`<option value="${m.filename}" ${m.filename===d.current_model||m.filename.includes(d.current_model)?'selected':''}>${m.name} (${m.size_mb} MB)</option>`).join("");
+}
+
+async function loadAbout(){
+  try{
+    const r=await fetch("/api/admin/health");if(!r.ok)return;
+    const d=await r.json();
+    if(d.stats)document.getElementById("aboutStaff").textContent=d.stats.users+" teachers/staff";
+    if(d.school)document.getElementById("aboutHours").textContent=d.school.school_start+" - "+d.school.school_end;
+  }catch(e){}
+}
+
+async function saveConnectionSettings(){
+  confirmAction("Save LLM connection settings? This may require a server restart.","saveLLM");
+}
+async function doSaveLLM(){
+  const body={OLLAMA_BASE_URL:document.getElementById("cfg-OLLAMA_BASE_URL").value,LLM_MODEL:document.getElementById("cfg-LLM_MODEL").value,LLM_TEMPERATURE:parseFloat(document.getElementById("cfg-LLM_TEMPERATURE").value),LLM_MAX_TOOL_ITERATIONS:parseInt(document.getElementById("cfg-LLM_MAX_TOOL_ITERATIONS").value),LLM_REQUEST_TIMEOUT:parseInt(document.getElementById("cfg-LLM_REQUEST_TIMEOUT").value)};
+  const ctxEl=document.getElementById("cfg-CTX_SIZE");if(ctxEl)body.CTX_SIZE=ctxEl.value;
+  const r=await fetch("/api/admin/system-settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(r.ok){toast("LLM settings saved!","success");if(confirm("Restart LLM server now to apply?")){const ar=await fetch("/api/admin/apply-model",{method:"POST"});const ad=await ar.json();if(ad.ok)toast(ad.message,"success");else toast(ad.message||"Failed","error");}}
+  else toast(d.detail||"Error","error");
+}
+
+async function saveMQTTSettings(){
+  confirmAction("Save MQTT broker settings?","saveMQTT");
+}
+async function doSaveMQTT(){
+  const body={MQTT_ENABLED:document.getElementById("cfg-MQTT_ENABLED").checked,MQTT_HOST:document.getElementById("cfg-MQTT_HOST").value,MQTT_PORT:parseInt(document.getElementById("cfg-MQTT_PORT").value),MQTT_USERNAME:document.getElementById("cfg-MQTT_USERNAME").value||"",MQTT_PASSWORD:document.getElementById("cfg-MQTT_PASSWORD").value||"",MQTT_TOPIC_PREFIX:document.getElementById("cfg-MQTT_TOPIC_PREFIX").value};
+  await saveSettings(body);
+}
+
+async function saveSchoolIdentity(){
+  confirmAction("Save school identity settings?","saveSchoolId");
+}
+async function doSaveSchoolId(){
+  const body={SCHOOL_NAME:document.getElementById("cfg-SCHOOL_NAME").value,APP_NAME:document.getElementById("cfg-APP_NAME").value,ASSISTANT_NAME:document.getElementById("cfg-ASSISTANT_NAME").value};
+  await saveSettings(body);
+}
+
+async function saveScheduleSettings(){
+  confirmAction("Save schedule parameters?","saveSchedule");
+}
+async function doSaveSchedule(){
+  const body={SCHOOL_START:document.getElementById("cfg-SCHOOL_START").value,SCHOOL_END:document.getElementById("cfg-SCHOOL_END").value,PERIOD_MINUTES:parseInt(document.getElementById("cfg-PERIOD_MINUTES").value),TIMEZONE:document.getElementById("cfg-TIMEZONE").value,SESSION_MINUTES:parseInt(document.getElementById("cfg-SESSION_MINUTES").value)};
+  await saveSettings(body);
+}
+
+async function recalculateBellSchedule(){
+  confirmAction("REGENERATE all bell slots from current timing? This replaces all existing bell slots.","recalcBell");
+}
+async function doRecalcBell(){
+  const body={school_start:document.getElementById("cfg-SCHOOL_START").value,school_end:document.getElementById("cfg-SCHOOL_END").value,period_minutes:parseInt(document.getElementById("cfg-PERIOD_MINUTES").value)||40,short_break_minutes:20,lunch_minutes:70,assembly_minutes:20,periods_before_break:4,periods_before_lunch:7};
+  const r=await fetch("/api/admin/recalculate-bell-schedule",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(r.ok)toast(d.message,"success");else toast(d.detail||"Error","error");
+}
+
+async function saveSettings(body){
+  const r=await fetch("/api/admin/system-settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(r.ok)toast(d.message||"Settings saved! Restart server to apply.","success");
+  else toast(d.detail||"Error saving settings","error");
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DASHBOARD with Charts
+// ═══════════════════════════════════════════════════════════════
+let resourceChart=null;
+let cpuHistory=[],ramHistory=[],chartLabels=[];
+
+async function loadDashboard(){
+  const r=await fetch("/api/admin/health");if(!r.ok)return;
+  const d=await r.json();
+
+  // Stats grid
+  document.getElementById("statsGrid").innerHTML=`
+    <div class="stat-card"><div class="stat-val">${d.stats.users}</div><div class="stat-label">Users</div></div>
+    <div class="stat-card"><div class="stat-val">${d.stats.classes}</div><div class="stat-label">Classes</div></div>
+    <div class="stat-card"><div class="stat-val">${d.stats.active_overrides_today}</div><div class="stat-label">Overrides Today</div></div>
+    <div class="stat-card"><div class="stat-val">${d.stats.devices_online}/${d.stats.devices_total}</div><div class="stat-label">Devices Online</div></div>`;
+
+  // Chart
+  const now=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  cpuHistory.push(d.system.cpu_percent);
+  ramHistory.push(d.system.ram_percent);
+  chartLabels.push(now);
+  if(cpuHistory.length>20){cpuHistory.shift();ramHistory.shift();chartLabels.shift();}
+
+  if(!resourceChart){
+    const ctx=document.getElementById("resourceChart");
+    if(ctx){
+      resourceChart=new Chart(ctx,{
+        type:'line',
+        data:{labels:chartLabels,datasets:[
+          {label:'CPU %',data:cpuHistory,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.1)',fill:true,tension:.4,pointRadius:2},
+          {label:'RAM %',data:ramHistory,borderColor:'#a855f7',backgroundColor:'rgba(168,85,247,.1)',fill:true,tension:.4,pointRadius:2},
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8a8a8a',font:{size:11}}}},scales:{x:{display:true,ticks:{color:'#5c5c5c',font:{size:9},maxTicksLimit:8},grid:{color:'rgba(255,255,255,.05)'}},y:{min:0,max:100,ticks:{color:'#5c5c5c',font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.05)'}}},animation:{duration:300}}
+      });
+    }
+  }else{
+    resourceChart.data.labels=chartLabels;
+    resourceChart.data.datasets[0].data=cpuHistory;
+    resourceChart.data.datasets[1].data=ramHistory;
+    resourceChart.update('none');
+  }
+
+  // Services
+  const svcHtml = Object.entries(d.services).map(([k,v])=>{
+    const isActive = v==='running'||v==='connected'||v==='enabled';
+    const badgeClass = isActive?'green':'gray';
+    const displayVal = v.length > 20 ? v.substring(0,18)+'...' : v;
+    const canRestart = k==='scheduler'||k==='llm'||k==='mqtt';
+    const restartBtn = canRestart ? `<button class="btn-ghost" style="padding:3px 6px;font-size:10px" onclick="restartService('${k}')" title="Restart ${k}"><i data-lucide="refresh-cw" style="width:11px;height:11px"></i></button>` : '';
+    return `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border);min-width:0"><span style="font-size:11px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${k.replace(/_/g," ")}</span><span class="badge badge-${badgeClass}" style="font-size:9px;white-space:nowrap">${displayVal}</span>${restartBtn}</div>`;
+  }).join("");
+  document.getElementById("servicesInfo").innerHTML=`<div style="display:grid;grid-template-columns:1fr;gap:6px">${svcHtml}</div>`;
+
+  // Devices summary
+  try{
+    const dr=await fetch("/api/admin/devices");
+    if(dr.ok){const devs=await dr.json();
+      if(devs.length===0){document.getElementById("dashDevices").innerHTML='<div style="color:var(--muted);font-size:12px;text-align:center;padding:20px">No devices registered</div>';}
+      else{document.getElementById("dashDevices").innerHTML=devs.map(dev=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)"><span class="badge badge-${dev.status==='ONLINE'?'green':'red'}">${dev.status}</span><span style="font-size:12px;font-weight:500;flex:1">${esc(dev.name)}</span><span style="font-size:11px;color:var(--muted)">${dev.device_type}</span></div>`).join("");}
+    }
+  }catch(e){}
+
+  // Today's overrides
+  try{
+    const or=await fetch("/api/admin/overrides");
+    if(or.ok){const ovs=await or.json();
+      if(ovs.length===0){document.getElementById("dashOverrides").innerHTML='<div style="color:var(--muted);font-size:12px;text-align:center;padding:20px">No active changes today</div>';}
+      else{document.getElementById("dashOverrides").innerHTML=ovs.slice(0,5).map(o=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)"><span class="badge badge-blue">${o.event_type}</span><span style="font-size:12px;flex:1">${esc(o.class)}</span><span class="badge badge-${o.status==='APPLIED'?'green':o.status==='PENDING'?'yellow':'gray'}">${o.status}</span></div>`).join("");}
+    }
+  }catch(e){}
+}
+
+// Auto-refresh dashboard every 10 seconds
+setInterval(()=>{if(document.getElementById("panel-dashboard").classList.contains("active"))loadDashboard();},10000);
+
+// ═══════════════════════════════════════════════════════════════
+//  USERS
+// ═══════════════════════════════════════════════════════════════
+function showUserForm(){document.getElementById("userFormArea").style.display="block";loadSubjectsForForm();toggleSubjectField();}
+function hideUserForm(){document.getElementById("userFormArea").style.display="none";}
+function toggleSubjectField(){const role=document.getElementById("uRole").value;const show=role==="TEACHER"||role==="CLASS_TEACHER";document.getElementById("subjectFieldWrap").style.display=show?"block":"none";}
+
+async function loadSubjectsForForm(){
+  const r=await fetch("/api/admin/subjects");if(!r.ok)return;
+  const subjects=await r.json();
+  document.getElementById("subjectCheckboxes").innerHTML=subjects.map(s=>`<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--surface-3);border-radius:6px;cursor:pointer;font-size:12px;font-weight:500"><input type="checkbox" value="${s.code}" class="subj-cb" style="accent-color:var(--accent)"/> ${s.name} (${s.code})</label>`).join("");
+}
+
+async function createUser(){
+  const role=document.getElementById("uRole").value;
+  const subjectCodes=[];
+  if(role==="TEACHER"||role==="CLASS_TEACHER"){
+    document.querySelectorAll(".subj-cb:checked").forEach(cb=>subjectCodes.push(cb.value));
+  }
+  const body={username:document.getElementById("uUsername").value,email:document.getElementById("uEmail").value,full_name:document.getElementById("uFullName").value,title:document.getElementById("uTitle").value,role,phone:document.getElementById("uPhone").value||null,subject_codes:subjectCodes};
+  const r=await fetch("/api/admin/users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(r.ok){
+    let msg=d.message;
+    if(d.assignments&&d.assignments.length>0)msg+=`\n\nAssignments: ${d.assignments.join(", ")}`;
+    toast(msg,"success");hideUserForm();loadUsers();
+  }else toast(d.detail||"Failed to create user","error");
+}
+async function loadUsers(){
+  const r=await fetch("/api/admin/users");if(!r.ok)return;
+  const users=await r.json();
+  const rc=r=>{const c={SYSTEM_ADMIN:'purple',HEAD_MASTER:'red',ACADEMIC_MASTER:'blue',CLASS_TEACHER:'yellow',TEACHER:'green'};return`<span class="badge badge-${c[r]||'gray'}">${r.replace(/_/g,' ')}</span>`;};
+  const wl=(u)=>{if(!u.periods_per_week&&!u.assignments_count)return'<span style="color:var(--muted)">—</span>';const pct=Math.round((u.periods_per_week/24)*100);const color=pct>90?'red':pct>70?'yellow':'green';return`<span class="badge badge-${color}">${u.periods_per_week}/24</span> <span style="font-size:10px;color:var(--muted)">(${u.assignments_count} classes)</span>`;};
+  document.querySelector("#usersTable tbody").innerHTML=users.map(u=>`<tr><td><strong>${esc(u.title)} ${esc(u.full_name)}</strong></td><td>${esc(u.username)}</td><td>${rc(u.role)}</td><td>${wl(u)}</td><td>${u.is_active?'<span class="badge badge-green">Active</span>':'<span class="badge badge-red">Disabled</span>'}</td><td style="font-size:11px;color:var(--muted)">${u.last_login?new Date(u.last_login).toLocaleString():'Never'}</td><td><button class="btn-ghost" onclick="resetPw(${u.id})"><i data-lucide="key-round" style="width:12px;height:12px"></i></button> <button class="btn-danger" onclick="confirmAction('Delete user ${esc(u.full_name)}?','deleteUser-${u.id}')"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></td></tr>`).join("");
+  lucide.createIcons();
+}
+async function resetPw(id){confirmAction("Reset this user's password to default (smartbell123)?","resetPw-"+id);}
+async function doDeleteUser(id){const r=await fetch(`/api/admin/users/${id}`,{method:"DELETE"});if(r.ok){toast("User deleted","success");loadUsers();}else toast("Error deleting user","error");}
+
+// ═══════════════════════════════════════════════════════════════
+//  TIMETABLE
+// ═══════════════════════════════════════════════════════════════
+async function loadTimetable(){
+  // Load class/subject/teacher options for the form
+  const cRes=await fetch("/api/admin/classes");
+  if(cRes.ok){const cls=await cRes.json();const sel=document.getElementById("ttClassFilter");const fsel=document.getElementById("ttClass");if(sel.options.length<=1)cls.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.name;sel.appendChild(o);const o2=document.createElement("option");o2.value=c.id;o2.textContent=c.name;fsel.appendChild(o2);});}
+  const sRes=await fetch("/api/admin/subjects");
+  if(sRes.ok){const subjs=await sRes.json();const sel=document.getElementById("ttSubject");if(sel.options.length<2){sel.innerHTML='<option value="">Select</option>';subjs.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name;sel.appendChild(o);});}}
+  const tRes=await fetch("/api/admin/users");
+  if(tRes.ok){const users=await tRes.json();const sel=document.getElementById("ttTeacher");if(sel.options.length<2){sel.innerHTML='<option value="">Select</option>';users.filter(u=>["TEACHER","CLASS_TEACHER","ACADEMIC_MASTER","HEAD_MASTER"].includes(u.role)).forEach(u=>{const o=document.createElement("option");o.value=u.id;o.textContent=u.display_name;sel.appendChild(o);});}}
+
+  let url="/api/admin/timetable?";
+  const ci=document.getElementById("ttClassFilter").value;const di=document.getElementById("ttDayFilter").value;
+  if(ci)url+=`class_id=${ci}&`;if(di!=="")url+=`weekday=${di}&`;
+  const r=await fetch(url);if(!r.ok)return;const entries=await r.json();
+  const days=["Mon","Tue","Wed","Thu","Fri"];
+  document.querySelector("#timetableTable tbody").innerHTML=entries.slice(0,200).map(e=>`<tr><td>${esc(e.class)}</td><td>${days[e.weekday]||e.weekday}</td><td>P${e.period_number}</td><td>${esc(e.subject)}</td><td>${esc(e.teacher)}</td><td><button class="btn-ghost" onclick="editTTEntry(${e.id},${e.class_id},${e.weekday},${e.period_number},${e.subject_id},${e.teacher_id||'null'})"><i data-lucide="pencil" style="width:12px;height:12px"></i></button> <button class="btn-danger" onclick="confirmAction('Delete this timetable entry?','deleteTT-${e.id}')"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></td></tr>`).join("");
+  lucide.createIcons();
+}
+let editingTTId=null;
+function showTTForm(){document.getElementById("ttFormArea").style.display="block";document.getElementById("ttFormTitle").textContent="Add Timetable Entry";editingTTId=null;}
+function hideTTForm(){document.getElementById("ttFormArea").style.display="none";editingTTId=null;}
+function editTTEntry(id,classId,weekday,period,subjectId,teacherId){
+  editingTTId=id;
+  document.getElementById("ttFormArea").style.display="block";
+  document.getElementById("ttFormTitle").textContent="Edit Timetable Entry";
+  document.getElementById("ttClass").value=classId;
+  document.getElementById("ttDay").value=weekday;
+  document.getElementById("ttPeriod").value=period;
+  document.getElementById("ttSubject").value=subjectId;
+  document.getElementById("ttTeacher").value=teacherId||"";
+}
+async function saveTTEntry(){
+  const body={class_id:parseInt(document.getElementById("ttClass").value),weekday:parseInt(document.getElementById("ttDay").value),period_number:parseInt(document.getElementById("ttPeriod").value),subject_id:parseInt(document.getElementById("ttSubject").value),teacher_id:parseInt(document.getElementById("ttTeacher").value)||null};
+  let r;
+  if(editingTTId){r=await fetch(`/api/admin/timetable/${editingTTId}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});}
+  else{r=await fetch("/api/admin/timetable",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});}
+  if(r.ok){toast(editingTTId?"Entry updated":"Entry added","success");hideTTForm();loadTimetable();}
+  else{const d=await r.json();toast(d.detail||"Error","error");}
+}
+async function deleteTTEntry(id){await fetch(`/api/admin/timetable/${id}`,{method:"DELETE"});toast("Entry deleted","success");loadTimetable();}
+async function doResetBase(){await fetch("/api/admin/timetable/reset-base",{method:"POST"});toast("Base timetable deactivated","warning");loadTimetable();}
+
+// ═══════════════════════════════════════════════════════════════
+//  OVERRIDES
+// ═══════════════════════════════════════════════════════════════
+async function loadOverrides(){
+  const r=await fetch("/api/admin/overrides");if(!r.ok)return;const data=await r.json();
+  document.querySelector("#overridesTable tbody").innerHTML=data.map(o=>`<tr><td><span class="badge badge-blue">${o.event_type}</span></td><td>${esc(o.class)}</td><td>${o.period_number||'—'}</td><td><span class="badge badge-${o.status==='APPLIED'?'green':o.status==='PENDING'?'yellow':'gray'}">${o.status}</span></td><td>${esc(o.created_by)}</td><td style="font-size:11px">${o.target_date}</td><td>${o.status==='PENDING'?`<button class="btn-ghost" onclick="confirmAction('Approve this request?','approveOvr-${o.id}')"><i data-lucide="check" style="width:12px;height:12px"></i></button>`:''} ${o.status!=='CANCELLED'?`<button class="btn-danger" onclick="confirmAction('Cancel this override?','cancelOvr-${o.id}')"><i data-lucide="x" style="width:12px;height:12px"></i></button>`:''}</td></tr>`).join("");
+  lucide.createIcons();
+}
+async function cancelOverride(id){await fetch(`/api/admin/overrides/${id}/cancel`,{method:"POST"});toast("Override cancelled","success");loadOverrides();}
+async function approveOverride(id){await fetch(`/api/admin/overrides/${id}/approve`,{method:"POST"});toast("Override approved","success");loadOverrides();}
+async function doCancelAll(){await fetch("/api/admin/overrides/cancel-all",{method:"POST"});toast("All overrides cancelled","warning");loadOverrides();}
+
+// ═══════════════════════════════════════════════════════════════
+//  ASSIGNMENTS, DEVICES, BELL, LOGS
+// ═══════════════════════════════════════════════════════════════
+async function loadAssignments(){const r=await fetch("/api/admin/assignments");if(!r.ok)return;const data=await r.json();document.querySelector("#assignmentsTable tbody").innerHTML=data.map(a=>`<tr><td>${esc(a.teacher)}</td><td>${esc(a.subject)}</td><td>${esc(a.class)}</td><td><button class="btn-danger" onclick="confirmAction('Delete this assignment?','deleteAssign-${a.id}')"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></td></tr>`).join("");lucide.createIcons();}
+async function deleteAssignment(id){await fetch(`/api/admin/assignments/${id}`,{method:"DELETE"});toast("Deleted","success");loadAssignments();}
+
+async function loadDevices(){const r=await fetch("/api/admin/devices");if(!r.ok)return;const data=await r.json();document.querySelector("#devicesTable tbody").innerHTML=data.map(d=>`<tr><td>${esc(d.name)}</td><td><span class="badge badge-${d.device_type==='BELL'?'yellow':'blue'}">${d.device_type}</span></td><td style="font-size:11px">${esc(d.device_uid)}</td><td>${d.class||'—'}</td><td><span class="badge badge-${d.status==='ONLINE'?'green':'red'}">${d.status}</span></td><td style="font-size:11px">${d.last_seen||'—'}</td><td><button class="btn-danger" onclick="confirmAction('Remove this device?','deleteDevice-${d.id}')"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></td></tr>`).join("");lucide.createIcons();}
+function addDevicePrompt(){const uid=prompt("Device UID:");if(!uid)return;const name=prompt("Name:");if(!name)return;const type=prompt("Type (BELL/DISPLAY):");if(!type)return;fetch("/api/admin/devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device_uid:uid,name,device_type:type.toUpperCase()})}).then(r=>{if(r.ok){toast("Device added","success");loadDevices();}else toast("Error","error");});}
+async function deleteDevice(id){await fetch(`/api/admin/devices/${id}`,{method:"DELETE"});toast("Device removed","success");loadDevices();}
+
+async function loadBell(){const r=await fetch("/api/admin/bell-slots");if(!r.ok)return;const data=await r.json();document.querySelector("#bellTable tbody").innerHTML=data.map(s=>`<tr><td>${s.sequence}</td><td><strong>${esc(s.label)}</strong></td><td><span class="badge badge-gray">${s.kind}</span></td><td>${s.start_time}</td><td>${s.end_time}</td><td>${s.ring_pattern}</td><td>${s.rings?'<span class="badge badge-green">Yes</span>':'<span class="badge badge-gray">No</span>'}</td></tr>`).join("");}
+
+async function loadLogs(){const r=await fetch("/api/admin/logs");if(!r.ok)return;const data=await r.json();document.querySelector("#logsTable tbody").innerHTML=data.map(l=>`<tr><td style="font-size:11px;white-space:nowrap">${l.created_at?new Date(l.created_at).toLocaleString():'—'}</td><td>${esc(l.user)}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(l.raw_text)}</td><td><span class="badge badge-blue">${l.tool||'—'}</span></td><td><span class="badge badge-${l.result==='SUCCESS'?'green':l.result==='REJECTED'?'red':'yellow'}">${l.result}</span></td><td style="font-size:11px;color:var(--muted)">${l.reason||''}</td></tr>`).join("");}
+
+// ═══════════════════════════════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════════════════════════════
+function esc(s){const d=document.createElement("div");d.textContent=s||"";return d.innerHTML;}
+function toggleSidebar(){
+  const sb=document.getElementById("sidebar");
+  const ov=document.getElementById("sbOverlay");
+  if(window.innerWidth>=1024){
+    sb.classList.toggle("desktop-shown");
+  }else{
+    sb.classList.toggle("open");
+    ov.classList.toggle("show");
+  }
+}
+
+async function restartService(name){
+  if(name==='llm'){
+    confirmAction('Restart the LLM server? This will take 10-20 seconds.','restartLLM');
+  }else if(name==='scheduler'){
+    toast("Bell scheduler runs inside the backend — restart the backend to restart it.","info");
+  }else if(name==='mqtt'){
+    toast("MQTT reconnects automatically when broker is available.","info");
+  }
+}
+
+async function loadServices(){
+  try{
+    const r=await fetch("/api/admin/system-settings");if(!r.ok)return;
+    const cfg=await r.json();
+    document.getElementById("svcMqttEnabled").checked=(cfg.mqtt?.MQTT_ENABLED===true);
+    document.getElementById("svcSchedEnabled").checked=(cfg.scheduler?.SCHEDULER_ENABLED!==false);
+    // Status check
+    const hr=await fetch("/api/admin/health");if(!hr.ok)return;
+    const h=await hr.json();
+    document.getElementById("svcStatusList").innerHTML=Object.entries(h.services).map(([k,v])=>{
+      const isOn=v==='running'||v==='connected'||v==='enabled';
+      return`<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:12px;font-weight:500">${k.replace(/_/g," ")}</span><span class="badge badge-${isOn?'green':'gray'}">${v}</span></div>`;
+    }).join("");
+  }catch(e){}
+}
+
+async function toggleMQTT(enabled){
+  await fetch("/api/admin/system-settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({MQTT_ENABLED:enabled})});
+  toast(enabled?"MQTT enabled (restart backend to connect)":"MQTT disabled","success");
+}
+
+async function toggleScheduler(enabled){
+  await fetch("/api/admin/system-settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({SCHEDULER_ENABLED:enabled})});
+  toast(enabled?"Scheduler enabled (restart backend to activate)":"Scheduler disabled","success");
+}
+
+// Search/filter for tables
+function filterTable(tableId,inputId){
+  const q=document.getElementById(inputId).value.toLowerCase();
+  const rows=document.querySelectorAll(`#${tableId} tbody tr`);
+  rows.forEach(row=>{const text=row.textContent.toLowerCase();row.style.display=text.includes(q)?"":"none";});
+}
+function filterUsers(){
+  const q=document.getElementById("userSearch").value.toLowerCase();
+  const rows=document.querySelectorAll("#usersTable tbody tr");
+  rows.forEach(row=>{const text=row.textContent.toLowerCase();row.style.display=text.includes(q)?"":"none";});
+}
+setInterval(()=>{document.getElementById("clock").textContent=new Date().toLocaleTimeString();},1000);
+
+// Init
+document.addEventListener("DOMContentLoaded",()=>{
+  lucide.createIcons();
+  loadDashboard();
+  fetch("/api/auth/me").then(r=>{if(!r.ok)window.location.href="/login";});
+});
+</script>
+</body>
+</html>

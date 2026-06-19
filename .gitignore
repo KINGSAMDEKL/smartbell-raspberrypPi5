@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Local config (never commit real tokens/URLs)
+.env
+config.local.*
+
+# Simulator output frames
+frames/
+*.frame.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+
+# Bundled backend runtime artifacts
+backend/**/__pycache__/
+*.sqlite
+*.sqlite3
+smartbell.db
+node_modules/

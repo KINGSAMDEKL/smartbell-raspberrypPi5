@@ -1,0 +1,5 @@
+# LLM router (src/llm_router) dependencies.
+# Runs the connectivity-aware OpenAI-compatible proxy (Groq online / llama.cpp offline).
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+httpx>=0.27,<1

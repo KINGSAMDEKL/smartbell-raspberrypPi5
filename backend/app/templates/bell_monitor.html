@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Bell Monitor · SmartBell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0a;--surface:#111;--surface-2:#1a1a1a;--border:rgba(255,255,255,.08);
+  --text:#f0f0f0;--muted:#888;--accent:#3b82f6;--green:#22c55e;--yellow:#f59e0b;--red:#ef4444}
+html,body{height:100%;font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  background:var(--bg);color:var(--text);overflow-x:hidden}
+
+.container{max-width:900px;margin:0 auto;padding:24px}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;
+  padding-bottom:16px;border-bottom:1px solid var(--border)}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;background:var(--accent);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:24px}
+.title{font-size:22px;font-weight:800;letter-spacing:-0.5px}
+.subtitle{font-size:12px;color:var(--muted)}
+.header-right{text-align:right}
+.time-big{font-size:32px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.date-small{font-size:12px;color:var(--muted)}
+
+/* Connection pill */
+.conn{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);
+  margin-top:4px}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:background .3s}
+.conn-dot.live{background:var(--green);box-shadow:0 0 8px rgba(34,197,94,.6)}
+.conn-dot.down{background:var(--red)}
+
+/* Status cards */
+.status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.status-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.status-card-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.status-card-value{font-size:18px;font-weight:700}
+.status-card-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.status-card.active{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.05)}
+.status-card.next-ring{border-color:rgba(59,130,246,.3);background:rgba(59,130,246,.05)}
+.status-card .countdown-big{font-variant-numeric:tabular-nums}
+
+/* Ring indicator */
+.ring-indicator{display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(59,130,246,.15);backdrop-filter:blur(4px);
+  z-index:1000;align-items:center;justify-content:center;flex-direction:column;gap:20px}
+.ring-indicator.active{display:flex;animation:ringPulse 1s infinite}
+.ring-indicator.emergency{background:rgba(239,68,68,.18)}
+.ring-icon{font-size:80px;animation:shake .3s infinite}
+.ring-text{font-size:28px;font-weight:800;color:var(--accent)}
+.ring-indicator.emergency .ring-text{color:var(--red)}
+.ring-pattern{font-size:14px;color:var(--muted);letter-spacing:2px}
+@keyframes ringPulse{0%,100%{background:rgba(59,130,246,.1)}50%{background:rgba(59,130,246,.2)}}
+@keyframes shake{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+
+/* Bell queue */
+.section-title{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1px;margin-bottom:12px}
+.bell-queue{display:flex;flex-direction:column;gap:4px}
+.bell-row{display:flex;align-items:center;gap:12px;padding:12px 16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;transition:all .3s}
+.bell-row.current{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.3)}
+.bell-row.done{opacity:.3}
+.bell-row.next{border-color:rgba(59,130,246,.3);background:rgba(59,130,246,.05)}
+.bell-row.modified{border-color:rgba(245,158,11,.3)}
+.bell-seq{width:28px;height:28px;border-radius:6px;background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.bell-label{flex:1;font-size:14px;font-weight:600}
+.bell-type{font-size:10px;color:var(--muted);text-transform:uppercase;padding:2px 6px;
+  background:var(--surface-2);border-radius:4px;flex-shrink:0}
+.bell-time{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
+.bell-changed{font-size:10px;color:var(--yellow);margin-left:8px}
+
+/* Manual controls */
+.controls{margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+.controls-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:12px;text-transform:uppercase}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:10px 18px;border-radius:8px;border:1px solid var(--border);background:var(--surface);
+  color:var(--text);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn:hover{background:var(--surface-2);border-color:var(--accent)}
+.btn:active{transform:scale(.97)}
+.btn-ring{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-ring:hover{background:#2563eb}
+.btn-emergency{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-stop{background:var(--surface-2);border-color:var(--muted)}
+
+/* Audio controls */
+.audio-section{margin-top:16px;display:flex;align-items:center;gap:12px}
+.volume-slider{flex:1;max-width:200px;height:4px;-webkit-appearance:none;appearance:none;
+  background:var(--surface-2);border-radius:2px;outline:none}
+.volume-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;
+  border-radius:50%;background:var(--accent);cursor:pointer}
+.audio-label{font-size:11px;color:var(--muted)}
+
+/* Hardware status */
+.hw-status{margin-top:24px;padding:16px;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px}
+.hw-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.hw-row{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px}
+.hw-dot{width:8px;height:8px;border-radius:50%}
+.hw-dot.online{background:var(--green)}
+.hw-dot.offline{background:var(--red)}
+.hw-dot.unknown{background:var(--muted)}
+.hw-name{font-weight:600}
+.hw-info{color:var(--muted);font-size:11px}
+
+@media(max-width:600px){
+  .status-grid{grid-template-columns:1fr}
+  .container{padding:16px}
+  .time-big{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">🔔</div>
+      <div>
+        <div class="title">Bell Monitor</div>
+        <div class="subtitle">{{ school_name }} · SmartBell</div>
+        <div class="conn"><span class="conn-dot" id="connDot"></span><span id="connLabel">Connecting…</span></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="time-big" id="clock">--:--:--</div>
+      <div class="date-small" id="dateDisplay">Loading...</div>
+    </div>
+  </div>
+
+  <!-- Status cards -->
+  <div class="status-grid">
+    <div class="status-card active" id="currentCard">
+      <div class="status-card-label">Current</div>
+      <div class="status-card-value" id="currentStatus">—</div>
+      <div class="status-card-sub" id="currentEnds">—</div>
+    </div>
+    <div class="status-card next-ring" id="nextRingCard">
+      <div class="status-card-label">Next Ring</div>
+      <div class="status-card-value" id="nextRingLabel">—</div>
+      <div class="status-card-sub" id="nextRingTime">—</div>
+    </div>
+    <div class="status-card">
+      <div class="status-card-label">Countdown</div>
+      <div class="status-card-value countdown-big" id="countdown">--:--</div>
+      <div class="status-card-sub" id="countdownSub">to next bell — rings automatically</div>
+    </div>
+  </div>
+
+  <!-- Bell Queue -->
+  <div class="section-title">Today's Bell Schedule</div>
+  <div class="bell-queue" id="bellQueue">
+    <div style="padding:20px;text-align:center;color:var(--muted)">Loading...</div>
+  </div>
+
+  <!-- Manual controls -->
+  <div class="controls">
+    <div class="controls-title">Manual Controls (Demo)</div>
+    <div class="btn-group">
+      <button class="btn btn-ring" data-pattern="SINGLE">🔔 Single Ring</button>
+      <button class="btn btn-ring" data-pattern="DOUBLE">🔔🔔 Double Ring</button>
+      <button class="btn btn-ring" data-pattern="LONG">🔔 Long Ring</button>
+      <button class="btn btn-ring" data-pattern="MELODY">🎵 Assembly</button>
+      <button class="btn btn-emergency" data-pattern="CONTINUOUS">🚨 Emergency</button>
+      <button class="btn btn-stop" id="stopBtn">⏹ Stop</button>
+      <button class="btn" id="autoRingBtn" title="Toggle automatic ringing">⏰ Auto-ring: <span id="autoRingState">ON</span></button>
+    </div>
+    <div class="audio-section">
+      <span class="audio-label">🔊 Volume:</span>
+      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="80"/>
+      <span class="audio-label" id="volumeLabel">80%</span>
+    </div>
+  </div>
+
+  <!-- Hardware Status -->
+  <div class="hw-status">
+    <div class="hw-title">Hardware Devices</div>
+    <div class="hw-row">
+      <div class="hw-dot unknown" id="esp32Dot"></div>
+      <span class="hw-name">ESP32 Bell Controller</span>
+      <span class="hw-info" id="esp32Status">Not connected (MQTT disabled)</span>
+    </div>
+    <div class="hw-row">
+      <div class="hw-dot online"></div>
+      <span class="hw-name">Software Bell (This Page)</span>
+      <span class="hw-info">Active · Audio output enabled</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- Ring overlay (visible feedback while a pattern plays — R19.3) -->
+<div class="ring-indicator" id="ringOverlay">
+  <div class="ring-icon">🔔</div>
+  <div class="ring-text" id="ringLabel">Ringing...</div>
+  <div class="ring-pattern" id="ringPattern">SINGLE</div>
+  <button class="btn btn-stop" id="overlayStopBtn" style="margin-top:12px">⏹ Stop</button>
+</div>
+
+<script type="module">
+import { RING_PATTERNS, selectRingPattern, CHIME_PARTIALS } from "/static/kiosk_shared.js";
+
+// ═══════════════════════════════════════════════════════════════
+//  AUDIO ENGINE — Web Audio API software bell.
+//  Plays EXACTLY the named pattern's tone sequence from the shared
+//  RING_PATTERNS table (R19.1, R19.2). Tones are built from each
+//  step's {freq, durationMs, gapMs}; CONTINUOUS (loop:true) repeats
+//  until the Stop control is pressed (R19.4).
+// ═══════════════════════════════════════════════════════════════
+let audioCtx = null;       // lazily-created AudioContext
+let masterGain = null;     // master volume node
+let currentVolume = 0.8;   // 0..1 (slider default 80%)
+let isRinging = false;     // true while a pattern is actively playing
+let activeOscillators = []; // oscillators currently scheduled
+let loopTimer = null;      // setTimeout handle: end-of-sequence / loop tick
+
+function getAudioContext() {
+  if (!audioCtx) {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctor();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = currentVolume;
+    masterGain.connect(audioCtx.destination);
+  }
+  return audioCtx;
+}
+
+// Resume a suspended context (browser autoplay policy) before playback.
+async function ensureRunning() {
+  const ctx = getAudioContext();
+  if (ctx.state === "suspended") {
+    try { await ctx.resume(); } catch (e) { /* ignore — best effort */ }
+  }
+  return ctx;
+}
+
+function setVolume(pct) {
+  currentVolume = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
+  if (masterGain) masterGain.gain.value = currentVolume;
+  document.getElementById("volumeLabel").textContent = Math.round(currentVolume * 100) + "%";
+}
+
+// Schedule a single tone step at an absolute context time.
+//
+// Realistic bell synthesis (work item H): the timbre comes from the shared
+// pattern descriptor, so the sound is recognisably a school bell, not a beep.
+//   - "electric_bell": a bright two-oscillator tone (square + detuned saw)
+//     amplitude-modulated by a fast tremolo LFO (the classic "brrring"), with a
+//     band-shaping lowpass and a fast attack / short ring-out envelope.
+//   - "chime": additive struck-metal synthesis — one sine oscillator per
+//     inharmonic partial (CHIME_PARTIALS), each with a fast attack and its own
+//     exponential decay, giving a bell/gong strike.
+// Falls back to the electric-bell voice for an unknown timbre.
+function scheduleStep(ctx, step, startTime, pattern) {
+  const timbre = (pattern && pattern.timbre) || "electric_bell";
+  if (timbre === "chime") {
+    scheduleChimeStep(ctx, step, startTime);
+  } else {
+    scheduleElectricBellStep(ctx, step, startTime, (pattern && pattern.tremoloHz) || 40);
+  }
+}
+
+// Track any audio node so stopPlayback can halt it (oscillators + LFOs).
+function trackNode(node) {
+  activeOscillators.push(node);
+  node.onended = () => {
+    const i = activeOscillators.indexOf(node);
+    if (i >= 0) activeOscillators.splice(i, 1);
+  };
+}
+
+// Electric school-bell "brrring": core tone(s) through a tremolo-modulated gain.
+function scheduleElectricBellStep(ctx, step, startTime, tremoloHz) {
+  const durSec = Math.max(0.02, step.durationMs / 1000);
+
+  // Tone-shaping filter keeps the buzz from being harsh.
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = Math.min(6000, step.freq * 4);
+  filter.connect(masterGain);
+
+  // Tremolo: an LFO drives a gain node's gain to ~zero and back, producing the
+  // rapid pulsing that makes an electric bell sound like a bell.
+  const tremolo = ctx.createGain();
+  tremolo.gain.value = 0.5;
+  tremolo.connect(filter);
+
+  const lfo = ctx.createOscillator();
+  const lfoDepth = ctx.createGain();
+  lfo.type = "sine";
+  lfo.frequency.value = tremoloHz;
+  lfoDepth.gain.value = 0.5;          // modulation depth around the 0.5 baseline
+  lfo.connect(lfoDepth);
+  lfoDepth.connect(tremolo.gain);
+
+  // Overall click-free amplitude envelope (fast attack, short release).
+  const env = ctx.createGain();
+  env.connect(tremolo);
+  env.gain.setValueAtTime(0.0001, startTime);
+  env.gain.exponentialRampToValueAtTime(0.9, startTime + 0.008);
+  env.gain.setValueAtTime(0.9, startTime + Math.max(0.01, durSec - 0.08));
+  env.gain.exponentialRampToValueAtTime(0.0001, startTime + durSec);
+
+  // Two detuned oscillators for a metallic, bright core.
+  const osc1 = ctx.createOscillator();
+  osc1.type = "square";
+  osc1.frequency.value = step.freq;
+  osc1.connect(env);
+
+  const osc2 = ctx.createOscillator();
+  osc2.type = "sawtooth";
+  osc2.frequency.value = step.freq * 1.5;   // a fifth above, for ring
+  const osc2gain = ctx.createGain();
+  osc2gain.gain.value = 0.35;
+  osc2.connect(osc2gain);
+  osc2gain.connect(env);
+
+  lfo.start(startTime);
+  osc1.start(startTime);
+  osc2.start(startTime);
+  lfo.stop(startTime + durSec);
+  osc1.stop(startTime + durSec);
+  osc2.stop(startTime + durSec);
+  trackNode(osc1);
+  trackNode(osc2);
+  trackNode(lfo);
+}
+
+// Struck chime/gong: additive inharmonic partials, each exp-decaying.
+function scheduleChimeStep(ctx, step, startTime) {
+  const durSec = Math.max(0.05, step.durationMs / 1000);
+  for (const partial of CHIME_PARTIALS) {
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = step.freq * partial.ratio;
+    osc.connect(env);
+    env.connect(masterGain);
+
+    // Strike: near-instant attack, then exponential decay over the step. Higher
+    // partials decay a little faster, as real bells do.
+    const peak = 0.9 * partial.gain;
+    const decay = durSec * (partial.ratio > 1.8 ? 0.6 : 1.0);
+    env.gain.setValueAtTime(0.0001, startTime);
+    env.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), startTime + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0001, startTime + decay);
+
+    osc.start(startTime);
+    osc.stop(startTime + durSec);
+    trackNode(osc);
+  }
+}
+
+// Play one full pass of a pattern's step sequence; schedule the next
+// action (loop again or finish) for when the pass completes.
+function playSequenceOnce(ctx, pattern) {
+  if (!isRinging) return;
+  let t = ctx.currentTime + 0.05;
+  let totalMs = 0;
+  for (const step of pattern.steps) {
+    scheduleStep(ctx, step, t, pattern);
+    const spanSec = (step.durationMs + (step.gapMs || 0)) / 1000;
+    t += spanSec;
+    totalMs += step.durationMs + (step.gapMs || 0);
+  }
+  loopTimer = setTimeout(() => {
+    loopTimer = null;
+    if (!isRinging) return;
+    if (pattern.loop) {
+      playSequenceOnce(ctx, pattern);   // CONTINUOUS: repeat until stopped (R19.4)
+    } else {
+      stopPlayback();                   // finite pattern finished
+    }
+  }, totalMs);
+}
+
+// Optional real-recording drop-in: if /static/sounds/{name}.(mp3|wav) exists,
+// play it instead of the synth for perfect realism (work item H). Buffers are
+// cached; a missing/foul sample resolves to null so we fall back to the synth.
+const _sampleCache = {};
+async function trySampleBuffer(ctx, name) {
+  const key = String(name || "").toUpperCase();
+  if (key in _sampleCache) return _sampleCache[key];
+  for (const ext of ["mp3", "wav"]) {
+    try {
+      const resp = await fetch(`/static/sounds/${key.toLowerCase()}.${ext}`);
+      if (!resp.ok) continue;
+      const data = await resp.arrayBuffer();
+      const buf = await ctx.decodeAudioData(data);
+      _sampleCache[key] = buf;
+      return buf;
+    } catch (e) { /* try next ext / fall back to synth */ }
+  }
+  _sampleCache[key] = null;
+  return null;
+}
+
+function playSampleBuffer(ctx, buffer, loop) {
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = !!loop;
+  src.connect(masterGain);
+  src.start(ctx.currentTime + 0.02);
+  trackNode(src);
+  if (!loop) {
+    loopTimer = setTimeout(() => {
+      loopTimer = null;
+      if (isRinging) stopPlayback();
+    }, buffer.duration * 1000 + 100);
+  }
+}
+
+// Public entry point: play EXACTLY the named pattern and no other (R19.1).
+async function playPattern(name) {
+  const pattern = selectRingPattern(name);
+  if (!pattern) return;               // unknown name → play nothing (never a different pattern)
+  lastRingAt = (typeof syncedNow === "function") ? syncedNow() : Date.now();  // dedupe auto-ring
+  stopPlayback();                     // halt any in-flight playback first
+  const ctx = await ensureRunning();
+  isRinging = true;
+  showRingOverlay(name);
+  // Prefer a real recording when one is provided; otherwise synthesise.
+  const sample = await trySampleBuffer(ctx, name);
+  if (!isRinging) return;             // stopped while the sample was loading
+  if (sample) {
+    playSampleBuffer(ctx, sample, pattern.loop);
+  } else {
+    playSequenceOnce(ctx, pattern);
+  }
+}
+
+// Halt playback, kill the loop, and hide the overlay.
+function stopPlayback() {
+  isRinging = false;
+  if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+  for (const osc of activeOscillators.splice(0)) {
+    try { osc.stop(); } catch (e) {}
+    try { osc.disconnect(); } catch (e) {}
+  }
+  hideRingOverlay();
+}
+
+function showRingOverlay(name) {
+  const overlay = document.getElementById("ringOverlay");
+  const labels = {
+    SINGLE: "Period Start / End",
+    DOUBLE: "Break Bell",
+    LONG: "Lunch Bell",
+    MELODY: "Assembly Call",
+    CONTINUOUS: "⚠️ EMERGENCY",
+  };
+  document.getElementById("ringLabel").textContent = labels[name] || "Ringing";
+  document.getElementById("ringPattern").textContent = name;
+  overlay.classList.toggle("emergency", name === "CONTINUOUS");
+  overlay.classList.add("active");
+}
+
+function hideRingOverlay() {
+  document.getElementById("ringOverlay").classList.remove("active");
+}
+
+// ── Control wiring (module scope → explicit listeners, no inline onclick) ──
+document.querySelectorAll("[data-pattern]").forEach((btn) => {
+  // A real click counts as a user gesture, so audio resumes reliably.
+  btn.addEventListener("click", () => playPattern(btn.dataset.pattern));
+});
+document.getElementById("stopBtn").addEventListener("click", stopPlayback);
+document.getElementById("overlayStopBtn").addEventListener("click", stopPlayback);
+document.getElementById("autoRingBtn").addEventListener("click", () => setAutoRing(!autoRingEnabled));
+document.getElementById("volumeSlider").addEventListener("input", (e) => setVolume(e.target.value));
+
+// Unlock audio on the first user interaction anywhere (autoplay policy).
+document.addEventListener("click", () => { ensureRunning(); }, { once: true });
+
+// ═══════════════════════════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  document.getElementById("dateDisplay").textContent =
+    `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════════════════════════════
+//  BELL DATA (GET /api/display/bell-status/live)
+// ═══════════════════════════════════════════════════════════════
+let nextRingSeconds = null;   // live, display-only countdown (R19.5)
+let bellSchedule = [];
+let refetchPending = false;
+
+// ── Client-side auto-ring (work item D) ──────────────────────────────────────
+// The bell monitor MIMICS the real bell system: it rings automatically at each
+// slot's start time, driven by the live queue and synced to SERVER time (so a
+// wrong browser clock can't shift the bells). This is what makes the demo ring
+// on its own even when the ESP32/MQTT scheduler is offline. A wide-area change
+// pushes "update" → we re-fetch the recalculated queue and re-arm instantly.
+let serverOffsetMs = 0;       // (server now) - (client now)
+let autoRingEnabled = true;
+let rungToday = new Set();     // slot keys already rung today (no repeats)
+let armedDate = null;          // date the schedule is armed for
+let lastRingAt = 0;            // synced-ms of the last ring (push/manual/auto) — dedupe
+
+function syncedNow() { return Date.now() + serverOffsetMs; }
+
+// Map a bell-slot type to its ring pattern.
+function patternForType(type) {
+  const t = (type || "").toLowerCase();
+  if (t.includes("assembly")) return "MELODY";
+  if (t.includes("lunch")) return "LONG";
+  if (t.includes("break")) return "DOUBLE";
+  return "SINGLE";  // lesson start/end, end of day
+}
+
+async function fetchBellData() {
+  try {
+    const res = await fetch("/api/display/bell-status/live");
+    if (!res.ok) return;
+    const data = await res.json();
+    bellSchedule = data.bell_schedule || [];
+
+    // Sync to server time using time_now (HH:MM:SS) + date (YYYY-MM-DD).
+    if (data.time_now && data.date) {
+      const [hh, mm, ss] = data.time_now.split(":").map(Number);
+      const serverMs = new Date(`${data.date}T00:00:00`).getTime()
+        + ((hh * 3600 + mm * 60 + (ss || 0)) * 1000);
+      serverOffsetMs = serverMs - Date.now();
+      if (armedDate !== data.date) { rungToday = new Set(); armedDate = data.date; }
+    }
+    renderBellQueue(data);
+    updateStatusCards(data);
+  } catch (e) {
+    console.error("Bell fetch failed:", e);
+  }
+}
+
+function updateStatusCards(data) {
+  if (data.current_period) {
+    document.getElementById("currentStatus").textContent = data.current_period.label;
+    document.getElementById("currentEnds").textContent = `Ends at ${data.current_period.ends_at}`;
+  } else {
+    document.getElementById("currentStatus").textContent =
+      data.is_school_day ? "Between periods" : "School closed";
+    document.getElementById("currentEnds").textContent = data.day || "—";
+  }
+
+  if (data.next_ring) {
+    document.getElementById("nextRingLabel").textContent = data.next_ring.label;
+    document.getElementById("nextRingTime").textContent = `at ${data.next_ring.time}`;
+    nextRingSeconds = data.next_ring.seconds_until;
+  } else {
+    document.getElementById("nextRingLabel").textContent = "No more today";
+    document.getElementById("nextRingTime").textContent = "—";
+    nextRingSeconds = null;
+  }
+}
+
+function renderBellQueue(data) {
+  const container = document.getElementById("bellQueue");
+  if (!data.bell_schedule || data.bell_schedule.length === 0) {
+    container.innerHTML =
+      `<div style="padding:20px;text-align:center;color:var(--muted)">No bell schedule for today</div>`;
+    return;
+  }
+
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  let foundNext = false;
+
+  container.innerHTML = data.bell_schedule.map((slot, i) => {
+    const [sh, sm] = slot.start.split(":").map(Number);
+    const [eh, em] = slot.end.split(":").map(Number);
+    const startMin = sh * 60 + sm;
+    const endMin = eh * 60 + em;
+
+    let rowClass = "bell-row";
+    if (currentMinutes >= startMin && currentMinutes < endMin) rowClass += " current";
+    else if (currentMinutes >= endMin) rowClass += " done";
+    else if (!foundNext) { rowClass += " next"; foundNext = true; }
+    if (slot.changed) rowClass += " modified";
+
+    const changedHtml = slot.changed
+      ? `<span class="bell-changed">was ${esc(slot.original_start)}${slot.reason ? ' · ' + esc(slot.reason) : ''}</span>`
+      : "";
+
+    return `
+      <div class="${rowClass}">
+        <div class="bell-seq">${i + 1}</div>
+        <div class="bell-label">${esc(slot.label)}</div>
+        <span class="bell-type">${esc(slot.type)}</span>
+        <div class="bell-time">${esc(slot.start)}–${esc(slot.end)}</div>
+        ${changedHtml}
+      </div>`;
+  }).join("");
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  COUNTDOWN — DISPLAY ONLY. Decrements live but NEVER plays audio;
+//  actual ringing is push-driven over the WebSocket (R19.5). This
+//  prevents double-rings when the real server push arrives.
+// ═══════════════════════════════════════════════════════════════
+function updateCountdown() {
+  const el = document.getElementById("countdown");
+  if (nextRingSeconds === null) { el.textContent = "--:--"; return; }
+
+  if (nextRingSeconds <= 0) {
+    el.textContent = "00:00";
+    // Refresh the schedule to advance to the next ring — no audio here.
+    if (!refetchPending) {
+      refetchPending = true;
+      setTimeout(() => { refetchPending = false; fetchBellData(); }, 2000);
+    }
+    return;
+  }
+
+  nextRingSeconds--;
+  const m = Math.floor(nextRingSeconds / 60);
+  const s = nextRingSeconds % 60;
+  el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+setInterval(updateCountdown, 1000);
+
+// ═══════════════════════════════════════════════════════════════
+//  AUTO-RING — rings the bell automatically at each slot's start
+//  time (server-synced), mimicking the real ESP32 bell. Deduped
+//  against manual/push rings; re-armed on every queue update.
+// ═══════════════════════════════════════════════════════════════
+function tickAutoRing() {
+  if (!autoRingEnabled || !bellSchedule.length) return;
+  const now = new Date(syncedNow());
+  const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  for (const slot of bellSchedule) {
+    if (!slot.start) continue;
+    const [h, m] = slot.start.split(":").map(Number);
+    const startSec = h * 3600 + m * 60;
+    const key = `${armedDate}|${slot.start}|${slot.label}`;
+    // Fire within a 2s window of the slot start so a 1s tick never misses it.
+    if (nowSec >= startSec && nowSec < startSec + 2 && !rungToday.has(key)) {
+      rungToday.add(key);
+      if (syncedNow() - lastRingAt < 3000) return;  // a ring just happened — skip
+      playPattern(patternForType(slot.type));
+    }
+  }
+}
+setInterval(tickAutoRing, 1000);
+
+function setAutoRing(on) {
+  autoRingEnabled = !!on;
+  const el = document.getElementById("autoRingState");
+  if (el) el.textContent = autoRingEnabled ? "ON" : "OFF";
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  WEBSOCKET — push-driven ringing (/ws/bell-monitor)
+//    {"type":"ring","pattern":...} → playPattern(pattern)
+//    {"type":"update"}             → re-fetch bell status
+//    {"type":"stop"}               → stop playback
+//    {"type":"ping"}               → keepalive, ignored
+//  Reconnect on close at a fixed interval. Message handling is wrapped
+//  in try/catch so a malformed payload never breaks the loop.
+// ═══════════════════════════════════════════════════════════════
+const RECONNECT_MS = 3000;
+let reconnectTimer = null;
+
+function setConn(state) {
+  const dot = document.getElementById("connDot");
+  const label = document.getElementById("connLabel");
+  dot.classList.remove("live", "down");
+  if (state === "live") { dot.classList.add("live"); label.textContent = "Live · connected"; }
+  else if (state === "down") { dot.classList.add("down"); label.textContent = "Reconnecting…"; }
+  else { label.textContent = "Connecting…"; }
+}
+
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  setConn("down");
+  reconnectTimer = setTimeout(() => { reconnectTimer = null; connectBellWS(); }, RECONNECT_MS);
+}
+
+function connectBellWS() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  let ws;
+  try {
+    ws = new WebSocket(`${proto}//${location.host}/ws/bell-monitor`);
+  } catch (e) {
+    scheduleReconnect();
+    return;
+  }
+
+  ws.onopen = () => setConn("live");
+
+  ws.onmessage = (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      if (!data || typeof data !== "object") return;
+      switch (data.type) {
+        case "ring":
+          playPattern(data.pattern || "SINGLE");
+          break;
+        case "update":
+          fetchBellData();
+          break;
+        case "stop":
+          stopPlayback();
+          break;
+        case "ping":
+        default:
+          break; // keepalive / unknown → ignore
+      }
+    } catch (err) {
+      // Malformed payload — ignore and keep the connection alive.
+    }
+  };
+
+  ws.onclose = scheduleReconnect;
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+
+function esc(s) { const d = document.createElement("div"); d.textContent = s == null ? "" : s; return d.innerHTML; }
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+setVolume(document.getElementById("volumeSlider").value);
+fetchBellData();
+setInterval(fetchBellData, 15000);
+connectBellWS();
+</script>
+</body>
+</html>

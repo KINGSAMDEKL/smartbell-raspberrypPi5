@@ -1,0 +1,22 @@
+[Unit]
+Description=SmartBell SPI class-status display (2.8" ILI9341)
+# Start after the network is up. If the SmartBell backend runs on THIS Pi,
+# also uncomment the line below to start after it.
+After=network-online.target
+Wants=network-online.target
+# After=smartbell-backend.service
+
+[Service]
+Type=simple
+# Adjust user + paths to match your install location.
+User=pi
+WorkingDirectory=/home/pi/smartbell-spi-display
+# The client reads its settings from .env in WorkingDirectory.
+ExecStart=/home/pi/smartbell-spi-display/.venv/bin/python /home/pi/smartbell-spi-display/run.py
+Restart=always
+RestartSec=5
+# Hardware access (SPI/GPIO) — pi user is usually already in these groups.
+SupplementaryGroups=spi gpio
+
+[Install]
+WantedBy=multi-user.target

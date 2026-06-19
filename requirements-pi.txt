@@ -1,0 +1,17 @@
+# Raspberry Pi (hardware) ONLY dependencies.
+#
+# Install these on the Pi 5 in addition to requirements.txt:
+#     pip install -r requirements.txt -r requirements-pi.txt
+#
+# They drive the physical 2.8" ILI9341 SPI panel via Adafruit Blinka, which
+# officially supports the Raspberry Pi 5 (it uses lgpio under the hood — the
+# legacy RPi.GPIO library does NOT work on the Pi 5's RP1 I/O controller).
+adafruit-blinka>=8.0
+adafruit-circuitpython-rgb-display>=3.11
+# lgpio is the Pi 5 GPIO backend Blinka relies on.
+lgpio>=0.2.2.0
+
+
+# Panic-button (emergency override) + status LED — gpiozero on the Pi 5 uses
+# the lgpio pin factory (already installed above).
+gpiozero>=2.0

@@ -1,0 +1,6 @@
+# Core dependencies — needed everywhere (including --simulate mode on a PC).
+# These have no hardware/GPIO requirement, so the client can be developed and
+# tested on any machine without a Raspberry Pi attached.
+requests>=2.31,<3
+websocket-client>=1.7,<2
+Pillow>=10.0,<12

@@ -1,0 +1,20 @@
+[Unit]
+Description=SmartBell local LLM (llama.cpp llama-server, offline 3B fallback)
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/smartbell-pi
+# Adjust the llama.cpp build path and GGUF model path to your install.
+# Flags: --jinja (tool-calling), --reasoning off + --swa-full + -fa on (latency),
+# --alias must match LOCAL_MODEL in the router unit (qwen2.5-3b).
+ExecStart=/home/pi/llama.cpp/build/bin/llama-server \
+  -m /home/pi/smartbell-pi/models/Qwen2.5-3B-Instruct-Q4_K_M.gguf \
+  -c 8192 --jinja --reasoning off --swa-full -fa on \
+  -t 4 -tb 4 --alias qwen2.5-3b --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

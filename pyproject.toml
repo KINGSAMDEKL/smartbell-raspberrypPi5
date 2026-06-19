@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smartbell-spi-display"
+version = "1.0.0"
+description = "SPI (2.8\" ILI9341) class-status display client for SmartBell on Raspberry Pi 5"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "requests>=2.31,<3",
+    "websocket-client>=1.7,<2",
+    "Pillow>=10.0,<12",
+]
+
+[project.optional-dependencies]
+pi = [
+    "adafruit-blinka>=8.0",
+    "adafruit-circuitpython-rgb-display>=3.11",
+    "lgpio>=0.2.2.0",
+]
+
+[project.scripts]
+smartbell-display = "smartbell_display.app:run"
+
+[tool.setuptools.packages.find]
+where = ["src"]

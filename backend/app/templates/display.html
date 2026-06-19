@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>{{ class_name }} · Live Timetable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0a;--surface:#111;--surface-2:#1a1a1a;--border:rgba(255,255,255,.08);
+  --text:#f0f0f0;--muted:#888;--accent:#3b82f6;--green:#22c55e;--yellow:#f59e0b;--red:#ef4444;
+  --purple:#a855f7;--cyan:#06b6d4}
+html,body{height:100%;font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  background:var(--bg);color:var(--text);overflow:hidden}
+
+.display-container{height:100dvh;display:flex;flex-direction:column;padding:20px 24px}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-shrink:0}
+.header-left{display:flex;align-items:center;gap:14px}
+.school-logo{width:44px;height:44px;background:var(--accent);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:22px}
+.school-name{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px}
+.class-name{font-size:24px;font-weight:800;letter-spacing:-0.5px}
+.header-right{text-align:right}
+.date-display{font-size:13px;font-weight:500;color:var(--muted)}
+.time-display{font-size:38px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;color:var(--accent)}
+.day-display{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase}
+
+/* Connection pill */
+.conn{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-top:2px}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:background .3s}
+.conn-dot.live{background:var(--green);box-shadow:0 0 8px rgba(34,197,94,.6)}
+.conn-dot.down{background:var(--red);animation:blink 1s infinite}
+
+/* Current period highlight */
+.current-info{background:linear-gradient(135deg,rgba(59,130,246,.12),rgba(59,130,246,.05));
+  border:1px solid rgba(59,130,246,.2);border-radius:12px;padding:12px 18px;
+  margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.current-label{font-size:13px;color:var(--muted)}
+.current-subject{font-size:18px;font-weight:700;color:var(--accent)}
+.countdown{text-align:right}
+.countdown-time{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.countdown-time.ending{color:var(--red);animation:pulse-text 1s infinite}
+.countdown-label{font-size:11px;color:var(--muted)}
+@keyframes pulse-text{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* Notification banner */
+.notification{background:var(--yellow);color:#000;padding:10px 16px;border-radius:10px;
+  font-size:14px;font-weight:600;margin-bottom:12px;display:none;animation:slideDown .35s ease;
+  align-items:center;gap:10px}
+.notification.show{display:flex}
+.notification.emergency{background:var(--red);color:#fff;animation:pulse-bg 1.2s infinite}
+@keyframes slideDown{from{transform:translateY(-12px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes pulse-bg{0%,100%{opacity:1}50%{opacity:.65}}
+
+/* Change toast — names the operation just applied, colour-coded by status (item E) */
+.change-toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-16px);
+  z-index:50;padding:12px 22px;border-radius:12px;font-size:15px;font-weight:700;
+  letter-spacing:.4px;text-transform:uppercase;color:#fff;opacity:0;pointer-events:none;
+  box-shadow:0 10px 40px rgba(0,0,0,.45);background:var(--accent);
+  transition:opacity .35s ease,transform .35s cubic-bezier(.22,1,.36,1)}
+.change-toast.show{opacity:1;transform:translateX(-50%) translateY(0);animation:toastPop 2.4s ease-in-out infinite}
+@keyframes toastPop{0%,100%{box-shadow:0 10px 40px rgba(0,0,0,.45)}50%{box-shadow:0 10px 48px rgba(255,255,255,.18)}}
+.change-toast.status-postponed{background:var(--yellow);color:#000}
+.change-toast.status-cancelled{background:var(--red)}
+.change-toast.status-swapped{background:var(--accent)}
+.change-toast.status-substitute{background:var(--purple)}
+.change-toast.status-extended{background:var(--green);color:#04210f}
+.change-toast.status-shortened{background:var(--yellow);color:#000}
+.change-toast.status-self-study{background:var(--cyan);color:#042026}
+
+/* Timetable grid */
+.timetable{flex:1;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+/* one-shot real-time update pulse on the whole board (R16.3) */
+.timetable.pulse{animation:boardPulse .9s ease}
+@keyframes boardPulse{
+  0%{box-shadow:0 0 0 0 rgba(59,130,246,0)}
+  30%{box-shadow:0 0 0 3px rgba(59,130,246,.35)}
+  100%{box-shadow:0 0 0 0 rgba(59,130,246,0)}
+}
+
+.period-row{display:flex;align-items:center;gap:10px;padding:10px 16px;
+  background:var(--surface);border:1px solid var(--border);border-left:3px solid transparent;
+  border-radius:10px;transition:background .3s ease,border-color .3s ease,transform .3s ease,opacity .3s ease;
+  flex:1;min-height:0;max-height:64px}
+.period-row.current{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.4);
+  transform:scale(1.012);box-shadow:0 2px 16px rgba(59,130,246,.15)}
+.period-row.current .period-subject{color:var(--accent)}
+.period-row.done{opacity:.35}
+.period-row.break-row{background:rgba(255,255,255,.02);border-style:dashed}
+/* one-shot row transition highlight when a row's content changes (R16.2):
+   a brief scale + travelling glow so the affected period is unmistakable. */
+.period-row.changed{animation:rowFlash 1.4s cubic-bezier(.22,1,.36,1)}
+@keyframes rowFlash{
+  0%{background:rgba(59,130,246,.45);transform:scale(1.04);
+     box-shadow:0 0 0 3px rgba(59,130,246,.5),0 6px 24px rgba(59,130,246,.35)}
+  60%{box-shadow:0 0 0 2px rgba(59,130,246,.18),0 4px 16px rgba(59,130,246,.12)}
+  100%{transform:scale(1)}
+}
+
+.period-num{width:32px;height:32px;border-radius:7px;background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.period-row.current .period-num{background:rgba(59,130,246,.25);color:var(--accent)}
+.period-info{flex:1;min-width:0}
+.period-subject{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.period-teacher{font-size:11px;color:var(--muted);margin-top:1px}
+.period-time{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0;text-align:right}
+.period-time .orig{display:block;text-decoration:line-through;font-size:10px;color:var(--muted);font-weight:500}
+.period-status{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;text-transform:uppercase;
+  flex-shrink:0;letter-spacing:.5px;animation:badgeGlow 2.4s ease-in-out infinite}
+@keyframes badgeGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+
+/* ── EXCLUSIVE per-status color states (R17.1–R17.5). Driven by statusColorClass()
+      from the shared module: each status maps to exactly one of these classes. ── */
+.period-row.status-postponed{border-left-color:var(--yellow)}
+.period-row.status-cancelled{border-left-color:var(--red);opacity:.5}
+.period-row.status-cancelled .period-subject{text-decoration:line-through}
+.period-row.status-swapped{border-left-color:var(--accent)}
+.period-row.status-substitute{border-left-color:var(--purple)}
+.period-row.status-extended{border-left-color:var(--green)}
+.period-row.status-shortened{border-left-color:var(--yellow)}
+.period-row.status-self-study{border-left-color:var(--cyan)}
+
+.period-status.status-postponed{background:rgba(245,158,11,.15);color:var(--yellow)}
+.period-status.status-cancelled{background:rgba(239,68,68,.15);color:var(--red)}
+.period-status.status-swapped{background:rgba(59,130,246,.15);color:var(--accent)}
+.period-status.status-substitute{background:rgba(168,85,247,.15);color:var(--purple)}
+.period-status.status-extended{background:rgba(34,197,94,.15);color:var(--green)}
+.period-status.status-shortened{background:rgba(245,158,11,.15);color:var(--yellow)}
+.period-status.status-self-study{background:rgba(6,182,212,.15);color:var(--cyan)}
+
+/* Footer */
+.footer{margin-top:8px;display:flex;align-items:center;justify-content:space-between;
+  font-size:10px;color:var(--muted);flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* Weekend/no school */
+.no-school{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.no-school-icon{font-size:56px}
+.no-school-text{font-size:20px;font-weight:600;color:var(--muted)}
+.no-school-sub{font-size:13px;color:var(--muted);opacity:.7}
+
+/* Fullscreen hint */
+.fullscreen-hint{position:fixed;bottom:6px;right:10px;font-size:10px;color:var(--muted);
+  cursor:pointer;opacity:.5;transition:opacity .2s;background:none;border:none;font-family:inherit}
+.fullscreen-hint:hover{opacity:1}
+
+/* ── Responsive: mobile, tablet, TV (R18.6) ── */
+@media(max-width:480px){
+  .display-container{padding:12px 14px}
+  .header-left{gap:10px}
+  .school-logo{width:36px;height:36px;font-size:18px}
+  .class-name{font-size:20px}
+  .time-display{font-size:28px}
+  .period-row{padding:8px 12px;gap:8px;max-height:none}
+  .period-subject{font-size:13px}
+  .current-info{padding:10px 14px}
+  .current-subject{font-size:15px}
+}
+@media(min-width:768px) and (max-width:1280px){
+  .class-name{font-size:28px}
+  .time-display{font-size:44px}
+  .period-subject{font-size:17px}
+  .period-time{font-size:14px}
+}
+@media(min-width:1600px){
+  .display-container{padding:32px 48px}
+  .school-logo{width:60px;height:60px;font-size:30px}
+  .class-name{font-size:38px}
+  .school-name{font-size:15px}
+  .time-display{font-size:64px}
+  .date-display,.day-display{font-size:18px}
+  .current-subject{font-size:28px}
+  .countdown-time{font-size:40px}
+  .period-num{width:46px;height:46px;font-size:16px}
+  .period-subject{font-size:24px}
+  .period-teacher{font-size:15px}
+  .period-time{font-size:19px}
+  .period-status{font-size:14px;padding:5px 12px}
+  .period-row{max-height:none;padding:14px 22px}
+}
+</style>
+</head>
+<body>
+<div class="display-container">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="school-logo">🔔</div>
+      <div>
+        <div class="school-name">{{ school_name }}</div>
+        <div class="class-name">{{ class_name }}</div>
+        <div class="conn"><span class="conn-dot" id="connDot"></span><span id="connLabel">Connecting…</span></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="day-display" id="dayDisplay"></div>
+      <div class="time-display" id="timeDisplay">--:--:--</div>
+      <div class="date-display" id="dateDisplay"></div>
+    </div>
+  </div>
+
+  <div class="notification" id="notification">
+    <span id="notifIcon">⚠️</span>
+    <span id="notifText"></span>
+  </div>
+
+  <div class="change-toast" id="changeToast"></div>
+
+  <div class="current-info" id="currentInfo" style="display:none">
+    <div>
+      <div class="current-label" id="currentLabel">Now</div>
+      <div class="current-subject" id="currentSubject">—</div>
+    </div>
+    <div class="countdown">
+      <div class="countdown-time" id="countdownTime">--:--</div>
+      <div class="countdown-label" id="countdownLabel">remaining</div>
+    </div>
+  </div>
+
+  <div class="timetable" id="timetable"></div>
+
+  <div class="footer">
+    <div><span class="conn-dot" id="statusDot"></span><span id="statusText">Connecting…</span></div>
+    <div>SmartBell Live Display · Real-time auto-refresh</div>
+  </div>
+
+</div>
+
+<button class="fullscreen-hint" id="fullscreenBtn">⛶ Fullscreen</button>
+
+<script type="module">
+import { statusColorClass } from "/static/kiosk_shared.js";
+
+// ═══════════════════════════════════════════════════════════════
+//  CONFIG / STATE
+// ═══════════════════════════════════════════════════════════════
+const CLASS_NAME = "{{ class_name }}";
+const REFRESH_INTERVAL = 5000;    // periodic fallback fetch — WS push is primary (R15.4, item E <2s)
+const RECONNECT_MS = 3000;        // fixed WS reconnect interval (R15.3)
+
+let ws = null;
+let reconnectTimer = null;
+let prevRowSigs = null;           // previous rendered row signatures (for diff/animation, R16.2)
+let pulseNextRender = false;      // one-shot board pulse on push update (R16.3)
+let countdownEnd = null;          // absolute Date when current period ends (R16.4/16.5)
+let notifHideTimer = null;
+
+// ═══════════════════════════════════════════════════════════════
+//  CLOCK + DATE (R16.1)
+// ═══════════════════════════════════════════════════════════════
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById("timeDisplay").textContent =
+    now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  document.getElementById("dateDisplay").textContent =
+    `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById("dayDisplay").textContent = DAYS[now.getDay()];
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════════════════════════════
+//  LIVE COUNTDOWN — recomputed from an absolute end time each tick,
+//  clamps to "00:00" when it reaches zero (R16.4, R16.5).
+// ═══════════════════════════════════════════════════════════════
+function setCountdownFromMinutes(minutes) {
+  if (minutes === undefined || minutes === null || isNaN(minutes)) {
+    countdownEnd = null;
+    return;
+  }
+  // Anchor to an absolute moment so the per-second tick stays accurate.
+  countdownEnd = new Date(Date.now() + Math.max(0, minutes) * 60000);
+}
+
+function tickCountdown() {
+  const el = document.getElementById("countdownTime");
+  if (!el) return;
+  if (countdownEnd === null) { el.textContent = "--:--"; el.classList.remove("ending"); return; }
+
+  let remainingMs = countdownEnd.getTime() - Date.now();
+  if (remainingMs <= 0) {                          // clamp at zero (R16.5)
+    el.textContent = "00:00";
+    el.classList.remove("ending");
+    return;
+  }
+  const totalSec = Math.floor(remainingMs / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  el.classList.toggle("ending", totalSec <= 60);   // flash in the final minute
+}
+setInterval(tickCountdown, 1000);
+
+// ═══════════════════════════════════════════════════════════════
+//  FETCH (source of truth) — GET /api/display/{class}
+// ═══════════════════════════════════════════════════════════════
+async function fetchTimetable() {
+  try {
+    const res = await fetch(`/api/display/${encodeURIComponent(CLASS_NAME)}`);
+    if (!res.ok) { setConnected(false); return; }
+    const data = await res.json();
+    renderTimetable(data);
+    updateCurrentInfo(data);
+    setConnected(true);
+  } catch (e) {
+    console.error("Fetch failed:", e);
+    setConnected(false);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CURRENT-PERIOD PANEL
+// ═══════════════════════════════════════════════════════════════
+function updateCurrentInfo(data) {
+  const el = document.getElementById("currentInfo");
+  const label = document.getElementById("currentLabel");
+  const subject = document.getElementById("currentSubject");
+  const cdLabel = document.getElementById("countdownLabel");
+
+  if (!data.is_school_day) { el.style.display = "none"; countdownEnd = null; return; }
+
+  if (data.current_period) {
+    el.style.display = "flex";
+    label.textContent = "Now";
+    subject.textContent = data.current_period.label || "In session";
+    cdLabel.textContent = "remaining";
+    setCountdownFromMinutes(data.minutes_remaining);
+    tickCountdown();
+  } else if (data.next_event) {
+    el.style.display = "flex";
+    label.textContent = "Up next";
+    subject.textContent = data.next_event.label || "—";
+    cdLabel.textContent = `starts ${data.next_event.starts_at}`;
+    countdownEnd = null;
+    document.getElementById("countdownTime").textContent = data.next_event.starts_at;
+  } else {
+    el.style.display = "none";
+    countdownEnd = null;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER — diff against the previous model and animate changed rows
+//  (R16.2); statusColorClass() gives exclusive per-status colors
+//  (R17.1–R17.5); original time shown struck-through (R17.6).
+// ═══════════════════════════════════════════════════════════════
+const BREAK_TYPES = ["assembly", "short_break", "long_break", "lunch", "end_of_day", "break"];
+
+function rowSignature(p) {
+  return JSON.stringify([p.period, p.subject, p.teacher, p.start, p.end, p.status, p.original_time || ""]);
+}
+
+function renderTimetable(data) {
+  const container = document.getElementById("timetable");
+
+  // Weekend / no-school
+  if (!data.is_school_day) {
+    container.innerHTML = `
+      <div class="no-school">
+        <div class="no-school-icon">🏖️</div>
+        <div class="no-school-text">${esc(data.day || "Weekend")} — No Classes</div>
+        <div class="no-school-sub">School resumes Monday</div>
+      </div>`;
+    prevRowSigs = null;
+    return;
+  }
+
+  // Empty / error payload
+  if (!data.periods || data.periods.length === 0 || (data.periods[0] && data.periods[0].error)) {
+    container.innerHTML = `
+      <div class="no-school">
+        <div class="no-school-icon">📋</div>
+        <div class="no-school-text">No timetable data</div>
+        <div class="no-school-sub">${esc(data.periods?.[0]?.error || "Loading…")}</div>
+      </div>`;
+    prevRowSigs = null;
+    return;
+  }
+
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const sigs = [];
+  const changedThisRender = [];   // {period, subject, status, reason} for the toast
+
+  const html = data.periods.map((p, idx) => {
+    const sig = rowSignature(p);
+    sigs.push(sig);
+    const changed = prevRowSigs !== null && prevRowSigs[idx] !== undefined && prevRowSigs[idx] !== sig;
+    if (changed) {
+      changedThisRender.push({
+        period: p.period, subject: p.subject,
+        status: (p.status || "normal").toLowerCase(), reason: p.reason || "",
+      });
+    }
+
+    const startStr = p.start || "00:00";
+    const endStr = p.end || "00:00";
+    const [sh, sm] = startStr.split(":").map(Number);
+    const [eh, em] = endStr.split(":").map(Number);
+    const startMin = (sh || 0) * 60 + (sm || 0);
+    const endMin = (eh || 0) * 60 + (em || 0);
+
+    const isBreak = BREAK_TYPES.includes(p.type);
+    const isCurrent = currentMinutes >= startMin && currentMinutes < endMin;
+    const isDone = currentMinutes >= endMin;
+
+    // Exclusive per-status color class from the shared module (status arrives
+    // lowercase from the API; the map is keyed by uppercase PeriodStatus values).
+    const status = (p.status || "normal").toLowerCase();
+    const statusCls = statusColorClass(status.toUpperCase());
+
+    let rowClass = "period-row";
+    if (isCurrent) rowClass += " current";
+    else if (isDone) rowClass += " done";
+    if (isBreak) rowClass += " break-row";
+    if (status !== "normal") rowClass += " " + statusCls;
+    if (changed) rowClass += " changed";
+
+    const statusBadge = status !== "normal"
+      ? `<span class="period-status ${statusCls}">${esc(status.replace("_", " "))}</span>`
+      : "";
+
+    const periodLabel = (p.period === "—" || p.period === undefined) ? "•" : `P${p.period}`;
+
+    // Original time struck-through beside the new time when changed (R17.6).
+    let timeHtml = `<span>${esc(startStr)}–${esc(endStr)}</span>`;
+    if (p.original_time) {
+      timeHtml = `<span class="orig">${esc(p.original_time)}</span><span>${esc(startStr)}–${esc(endStr)}</span>`;
+    }
+
+    const teacherLine = p.teacher && p.teacher !== "—"
+      ? `<div class="period-teacher">${esc(p.teacher)}</div>` : "";
+    const reasonTooltip = p.reason ? ` title="${esc(p.reason)}"` : "";
+
+    return `
+      <div class="${rowClass}"${reasonTooltip}>
+        <div class="period-num">${esc(periodLabel)}</div>
+        <div class="period-info">
+          <div class="period-subject">${esc(p.subject)}</div>
+          ${teacherLine}
+        </div>
+        <div class="period-time">${timeHtml}</div>
+        ${statusBadge}
+      </div>`;
+  }).join("");
+
+  container.innerHTML = html;
+  prevRowSigs = sigs;
+
+  // One-shot board pulse when this render was triggered by a real-time push (R16.3).
+  if (pulseNextRender) {
+    pulseNextRender = false;
+    container.classList.remove("pulse");
+    void container.offsetWidth;          // force reflow so the animation restarts
+    container.classList.add("pulse");
+    // Name the operation(s) that just happened in a colour-coded toast so the
+    // change is unmistakable on the display (work item E).
+    if (changedThisRender.length) {
+      showChangeToast(changedThisRender);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CHANGE TOAST — names the operation just applied to this class,
+//  colour-coded by status, auto-dismissing (work item E).
+// ═══════════════════════════════════════════════════════════════
+function showChangeToast(changes) {
+  const el = document.getElementById("changeToast");
+  if (!el) return;
+  const c = changes[0];
+  const periodLbl = (c.period === "—" || c.period === undefined) ? "" : `Period ${c.period} `;
+  const statusLbl = (c.status || "").replace("_", " ").toUpperCase();
+  let text = `${periodLbl}${statusLbl}`.trim();
+  if (c.reason) text += ` — ${c.reason}`;
+  if (changes.length > 1) text += `  (+${changes.length - 1} more)`;
+  el.textContent = text;
+  el.className = "change-toast show status-" + (c.status || "normal").replace("_", "-");
+  if (window._toastTimer) clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 8000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  NOTIFICATION BANNER (R15.2)
+// ═══════════════════════════════════════════════════════════════
+function showNotification(message, emergency) {
+  const notifEl = document.getElementById("notification");
+  document.getElementById("notifText").textContent = message || "";
+  document.getElementById("notifIcon").textContent = emergency ? "🚨" : "⚠️";
+  notifEl.classList.toggle("emergency", !!emergency);
+  notifEl.classList.add("show");
+  if (notifHideTimer) clearTimeout(notifHideTimer);
+  // Emergencies stay until the next render; routine messages auto-hide.
+  if (!emergency) {
+    notifHideTimer = setTimeout(() => notifEl.classList.remove("show"), 30000);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CONNECTION INDICATORS
+// ═══════════════════════════════════════════════════════════════
+function setConnected(ok) {
+  const dot = document.getElementById("connDot");
+  const fdot = document.getElementById("statusDot");
+  const label = document.getElementById("connLabel");
+  const ftext = document.getElementById("statusText");
+  dot.className = "conn-dot " + (ok ? "live" : "down");
+  fdot.className = "conn-dot " + (ok ? "live" : "down");
+  label.textContent = ok ? "Live · connected" : "Reconnecting…";
+  ftext.textContent = ok ? "Live · connected" : "Reconnecting…";
+}
+
+function esc(s) { const d = document.createElement("div"); d.textContent = s == null ? "" : s; return d.innerHTML; }
+
+// ═══════════════════════════════════════════════════════════════
+//  FULLSCREEN (R18.5)
+// ═══════════════════════════════════════════════════════════════
+function goFullscreen() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
+  if (req) { try { req.call(el); } catch (e) { /* ignore */ } }
+}
+document.getElementById("fullscreenBtn").addEventListener("click", goFullscreen);
+
+// ═══════════════════════════════════════════════════════════════
+//  WEBSOCKET — /ws/display/{class}
+//    {"type":"update"}                          → re-fetch (R15.1)
+//    {"type":"notification","message",emergency} → banner (R15.2)
+//    {"type":"ping"} / unknown                  → ignore
+//  Reconnect-on-close at a fixed interval (R15.3). Message handling is
+//  wrapped in try/catch so a malformed payload never breaks the render loop.
+// ═══════════════════════════════════════════════════════════════
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  setConnected(false);
+  reconnectTimer = setTimeout(() => { reconnectTimer = null; connectDisplayWS(); }, RECONNECT_MS);
+}
+
+function connectDisplayWS() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  let socket;
+  try {
+    socket = new WebSocket(`${proto}//${location.host}/ws/display/${encodeURIComponent(CLASS_NAME)}`);
+  } catch (e) {
+    scheduleReconnect();
+    return;
+  }
+  ws = socket;
+
+  socket.onopen = () => setConnected(true);
+
+  socket.onmessage = (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      if (!data || typeof data !== "object") return;
+      switch (data.type) {
+        case "update":
+          pulseNextRender = true;     // visible real-time update animation (R16.3)
+          fetchTimetable();
+          break;
+        case "notification":
+          showNotification(data.message, data.emergency);
+          break;
+        case "ping":
+        default:
+          break;                      // keepalive / unknown → ignore
+      }
+    } catch (err) {
+      // Malformed payload — ignore and keep the connection alive.
+    }
+  };
+
+  socket.onclose = scheduleReconnect;
+  socket.onerror = () => { try { socket.close(); } catch (e) {} };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  WAKE LOCK (R18.3, R18.4) — keep the kiosk screen awake; re-request
+//  on visibility change. Errors are caught and ignored.
+// ═══════════════════════════════════════════════════════════════
+let wakeLock = null;
+async function requestWakeLock() {
+  try {
+    if ("wakeLock" in navigator) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener?.("release", () => { wakeLock = null; });
+    }
+  } catch (e) { /* ignore — best effort */ }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") requestWakeLock();
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+fetchTimetable();
+setInterval(fetchTimetable, REFRESH_INTERVAL);   // periodic fallback (R15.4)
+connectDisplayWS();
+requestWakeLock();
+</script>
+</body>
+</html>

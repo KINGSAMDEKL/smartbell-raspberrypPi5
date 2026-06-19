@@ -1,0 +1,21 @@
+[Unit]
+Description=SmartBell Emergency Override (GPIO panic button → CONTINUOUS alarm)
+After=network-online.target smartbell-backend.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/smartbell-pi
+Environment=PYTHONPATH=/home/pi/smartbell-pi/src
+Environment=EMG_BASE_URL=http://localhost:8000
+Environment=EMG_BUTTON_GPIO=26
+Environment=EMG_SOUNDS_DIR=/home/pi/smartbell-pi/assets/sounds
+Environment=EMG_MODE=auto
+ExecStart=/home/pi/smartbell-pi/.venv/bin/python -m emergency_override
+Restart=always
+RestartSec=5
+SupplementaryGroups=gpio audio
+
+[Install]
+WantedBy=multi-user.target
