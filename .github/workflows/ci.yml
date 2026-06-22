@@ -1,0 +1,20 @@
+name: CI
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install core dependencies
+        run: pip install -r requirements.txt
+      - name: Byte-compile (syntax check)
+        run: python -m compileall src run.py
+      - name: Smoke test (render one frame via simulator)
+        # No backend in CI → the client must gracefully render an "offline"
+        # frame and exit 0. This exercises config + model + renderer + backend.
+        run: python run.py --backend simulate --once --url http://127.0.0.1:9 --class "Form 1A"
